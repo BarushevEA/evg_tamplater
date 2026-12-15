@@ -30,7 +30,7 @@ evg_tamplater/
 
 ---
 
-## 2. Рантайм-библиотеки (`libs/`)
+## 2. Рантайм-библиотеки (`../libs`)
 
 | Директория | Содержимое |
 |---|---|
@@ -42,7 +42,7 @@ evg_tamplater/
 | `env/` | Окружение: env.ts, browserVariables, types.ts |
 | `js/custom_element/` | JS-утилиты для CLI: копирование/удаление файлов, регистрация кастом-элементов |
 
-### Ядро рендеринга (`libs/elements/`)
+### Ядро рендеринга (`../libs/elements`)
 
 - **`rootElements/RootHtmlElement.ts`** — generic-класс `HTMLElement`, обёртка над компонентом пользователя.
   Lifecycle (`connectedCallback`/`disconnectedCallback`), `detectChanges()`, каналы сообщений.
@@ -51,9 +51,13 @@ evg_tamplater/
   `changeBindValues`, `changeSource`, ...).
 - **`rootElements/managers/RenderManager.ts`** — точка запуска (`RENDER_MANAGER` singleton), создаёт тег
   приложения и вставляет стили.
+- **`rootElements/managers/APP_TAG_NAME.ts`** — имя тега приложения (используется в `modules.ts`).
 - **`rootElements/appRoute.ts`** — роутинг: `ROUTE_COLLECTION`, `REGISTER_ROUTES`, `ROUTE().SHOW_PAGE()`.
 - **`rootElements/appSubRout.ts`** — вложенные роуты: `SUB_ROUTE().SHOW_PAGE()`.
+- **`rootElements/appText.ts`** — `QSI_APP_ROOT_AppTxt`, корневой элемент текстовых значений (пока заглушка).
 - **`registrator/registrator.ts`** — регистрация компонентов через `customElements.define()`.
+- **`registrator/registerRootElements.ts`** — регистрация встроенных корневых элементов
+  (`qsi-bind`, `app-route`, `app-subroute`, text-value).
 - **`routing/BrowserPath.ts`** — обёртка над History API + `popstate` как Observable.
 
 ---
@@ -63,12 +67,13 @@ evg_tamplater/
 ```
 <app>/
 ├── cm.js                      ← CLI создания компонента внутри приложения
+├── addCustomElement.js        ← CLI добавления кастом-элемента
 ├── webpack.config.js + .babelrc + tsconfig.json
 ├── buildOptions/              ← flags.js, appPath.js, cssEncryptList.js, templateOptions.js
-├── buildTemplateHandler/      ← tamplateHandler.js, cssHandler.js (обработка HTML/SCSS при билде)
+├── buildTemplateHandler/      ← tamplateHandler.js, cssHandler.js, utils.js (обработка HTML/SCSS при билде)
 └── src/
     ├── index.ts               ← точка входа (APP_INFO, RENDER_MANAGER.register/run)
-    ├── settings/              ← info.ts, modules.ts, routes.ts, subRoutes.ts
+    ├── settings/              ← info.ts, modules.ts, routes.ts, subRoutes.ts, subRoutesEnums.ts
     └── modules/
         ├── css/               ← style.scss, _variables, _mixins, _fonts, assets/
         ├── env/               ← types.ts, enums, mockData
@@ -85,7 +90,7 @@ evg_tamplater/
 
 ## 4. Пайплайн сборки (`npm run build:<name>`)
 
-Три шага подряд (см. `package.json` приложения):
+Три шага подряд (см. `../package.json` приложения):
 
 ```
 1. webpack (--mode=production)
@@ -103,7 +108,8 @@ evg_tamplater/
    → заменяет CSS_Marker на реальный CSS
 ```
 
-**Итог:** один самодостаточный JS-файл (~25–30 КБ), который сам создаёт весь DOM. `index.html` в `builds/`
+**Итог:** один самодостаточный JS-файл (обычно ~20–50 КБ в зависимости от состава приложения;
+минимальные тестовые — от 5 КБ), который сам создаёт весь DOM. `index.html` в `../builds`
 создаётся вручную (пайплайн его не генерирует).
 
 ---
@@ -130,7 +136,7 @@ index.ts
 
 ## 6. CLI-генераторы
 
-- **`pm.js`** — создание проекта/кастом-элемента. Копирует `storage/empty_project_example` →
+- **`../pm.js`** — создание проекта/кастом-элемента. Копирует `../storage/empty_project_example` →
   `app/<name>` или `custom_elements/<name>`, подставляет имя в `appPath.js`, `package.json`, `info.ts`.
   Команды: `p` (проект), `cstm` (кастом-элемент), `sbs` (интерактив).
 - **`cm.js`** (внутри приложения) — создание компонента: маркер в `templateOptions.js`, регистрация в
