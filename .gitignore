@@ -63,3 +63,4 @@ fabric.properties
 /package-lock.json
 yarn.lock
 /dist_dev/
+/tmp/
