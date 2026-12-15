@@ -1,0 +1,17 @@
+<div class="cart">
+    <div class="cart_title">Корзина</div>
+    <div class="cart_empty" qsi-if="isEmpty">Корзина пуста. Добавьте ароматы из каталога.</div>
+    <div class="cart_list">
+        <app-cart_item qsi-for="items"></app-cart_item>
+    </div>
+    <div class="cart_footer" qsi-if="!isEmpty">
+        <div class="cart_total">
+            <div class="cart_total_label">Итого:</div>
+            <div class="cart_total_value">{{totalLabel}}</div>
+        </div>
+        <div class="cart_actions">
+            <div class="cart_btn cart_btn_checkout" qsi-click="checkout">Оформить заказ</div>
+            <div class="cart_btn cart_btn_continue" qsi-click="continueShopping">Продолжить покупки</div>
+        </div>
+    </div>
+</div>

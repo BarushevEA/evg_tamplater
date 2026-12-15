@@ -1,0 +1,11 @@
+<div class="app">
+    <div class="counter-card">
+        <div class="counter-title">{{title}}</div>
+        <div class="counter-value" qsi-cls="isEven?counter-value_even:counter-value_odd">{{count}}</div>
+        <div class="counter-controls">
+            <div class="counter-btn" qsi-click="decrement">-</div>
+            <div class="counter-btn" qsi-click="increment">+</div>
+        </div>
+        <div class="counter-reset" qsi-if="!isZero" qsi-click="reset">Reset</div>
+    </div>
+</div>

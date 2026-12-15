@@ -1,0 +1,15 @@
+<div class="cart_item">
+    <img class="cart_item_img" qsi-src="imgSrc">
+    <div class="cart_item_info">
+        <div class="cart_item_brand">{{brandName}}</div>
+        <div class="cart_item_name">{{productName}}</div>
+    </div>
+    <div class="cart_item_qty">
+        <div class="cart_item_qbtn" qsi-click="decrease">-</div>
+        <div class="cart_item_q">{{quantity}}</div>
+        <div class="cart_item_qbtn" qsi-click="increase">+</div>
+    </div>
+    <div class="cart_item_price">{{priceLabel}}</div>
+    <div class="cart_item_total">{{lineTotal}}</div>
+    <div class="cart_item_del" qsi-click="remove">x</div>
+</div>

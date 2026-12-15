@@ -1,0 +1,12 @@
+<div class="catalog">
+    <div class="catalog_head">
+        <div class="catalog_title">{{filterLabel}}</div>
+    </div>
+    <div class="catalog_filters">
+        <div class="catalog_all" qsi-click="clearFilter">Все ароматы</div>
+        <app-brand_tab qsi-for="brands"></app-brand_tab>
+    </div>
+    <div class="catalog_grid">
+        <app-product_card qsi-for="visibleProducts"></app-product_card>
+    </div>
+</div>

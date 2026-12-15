@@ -1,0 +1,10 @@
+<div class="header">
+    <div class="header_title" qsi-click="showCatalog">{{title}}</div>
+    <div class="header_nav">
+        <div class="header_btn" qsi-click="showCatalog">Каталог</div>
+        <div class="header_btn header_cart" qsi-click="showCart">
+            Корзина
+            <div class="header_badge" qsi-if="hasCart">{{cartCount}}</div>
+        </div>
+    </div>
+</div>

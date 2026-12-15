@@ -1,0 +1,11 @@
+<div class="tasks">
+    <div class="tasks_add">
+        <input class="tasks_input" qsi-inject_to="inputField" placeholder="New task...">
+        <div class="tasks_addbtn" qsi-click="addClick">Add</div>
+    </div>
+    <div class="tasks_empty" qsi-if="isEmpty">No tasks yet. Add one above.</div>
+    <div class="tasks_list">
+        <app-task_item qsi-for="tasks"></app-task_item>
+    </div>
+    <div class="tasks_stats">{{stats}}</div>
+</div>

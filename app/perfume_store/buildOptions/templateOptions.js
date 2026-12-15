@@ -1,0 +1,13 @@
+// CSS marker
+exports.CSS_Marker = "APP_EXAMPLE_____STYLE";
+
+// Template markers with they file names
+exports.htmlTemplates = {
+    "APP_EXAMPLE_____ROOT": "root.html",
+    "APP_EXAMPLE_____MARKER_HEADER": "header/header.html",
+    "APP_EXAMPLE_____MARKER_CATALOG_PAGE": "catalog_page/catalog_page.html",
+    "APP_EXAMPLE_____MARKER_BRAND_TAB": "brand_tab/brand_tab.html",
+    "APP_EXAMPLE_____MARKER_PRODUCT_CARD": "product_card/product_card.html",
+    "APP_EXAMPLE_____MARKER_CART_PAGE": "cart_page/cart_page.html",
+    "APP_EXAMPLE_____MARKER_CART_ITEM": "cart_item/cart_item.html",
+};
