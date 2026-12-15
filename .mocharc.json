@@ -1,0 +1,9 @@
+{
+  "require": [
+    "ts-node/register"
+  ],
+  "spec": [
+    "test/**/*.unit.test.ts"
+  ],
+  "timeout": 5000
+}
