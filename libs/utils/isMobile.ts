@@ -1,7 +1,8 @@
 import {AppWindow} from "../env/browserVariables";
 
-export const isMobile = isMobileDevice();
 const mobileTestExp = /Android|webOS|iPhone|iPad|iPod|BlackBerry|Mobile/i;
+
+export const isMobile = isMobileDevice();
 
 function isMobileDevice(): boolean {
     const userAgentData = (<any>navigator).userAgentData;
