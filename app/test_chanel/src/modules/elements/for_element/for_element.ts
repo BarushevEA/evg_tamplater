@@ -17,7 +17,7 @@ export class For_element implements OnInit, OnCreate, OnDestroy {
         this.root.collect(
             this.root.onMessage$<IStudent>()
                 .pipe()
-                .refine(msg => !!msg)
+                .and(msg => !!msg)
                 .subscribe((msg: IStudent) => {
                     this.setStudent(msg);
                 })

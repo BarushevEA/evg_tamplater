@@ -1,4 +1,4 @@
-import {Collector, Observable, OrderedObservable} from "../../../libs/Observables";
+import {Collector, Observable, OrderedObservable} from "evg_observable";
 
 const parent = (<any>window);
 

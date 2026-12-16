@@ -1,4 +1,4 @@
-import {Observable} from "../../../../../libs/Observables";
+import {Observable} from "evg_observable";
 import {ICartItem} from "../env/types";
 import {CATALOG_SERVICE} from "./catalogService";
 

@@ -1,4 +1,4 @@
-import {Observable} from "../../../../../libs/Observables";
+import {Observable} from "evg_observable";
 import {ITask} from "../env/types";
 
 export const taskList$ = new Observable<ITask[]>([]);

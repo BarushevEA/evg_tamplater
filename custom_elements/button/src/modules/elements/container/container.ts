@@ -30,7 +30,7 @@ export class Container implements OnInit, OnCreate, OnDestroy, OnMessage {
         this.root.collect(
             buttonService$
                 .pipe()
-                .refine(buttonOption => {
+                .and(buttonOption => {
                     if (!this.id) {
                         const parentShadow = this.root.getRootNode() as ShadowRoot;
                         this.id = (parentShadow as any)["shadowId"];

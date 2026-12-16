@@ -1,5 +1,5 @@
 // Import the Observable library
-import {Observable} from "../../../libs/Observables";
+import {Observable} from "evg_observable";
 
 // Constants representing different hair colors
 
@@ -77,36 +77,36 @@ const blondAndBlack = (person: Person) => {
 
 // Apply the filters to men$ and women$
 men$.addFilter()
-    .pushFilters(personValidationFilters)
+    .allOf(personValidationFilters)
     .filter(menFilter);
 
 women$.addFilter()
-    .pushFilters(personValidationFilters)
+    .allOf(personValidationFilters)
     .filter(womenFilter);
 
 // Subscribe the callback function to the created Observables
 men$.pipe()
-    .pushRefiners(personValidationFilters)
+    .allOf(personValidationFilters)
     .subscribe(manReadyToWork);
 women$.pipe()
-    .pushRefiners(personValidationFilters)
+    .allOf(personValidationFilters)
     .subscribe(womanReadyToWork);
 
 // Stream the list of people by applying the age filters
 personal$.pipe()
-    .refine(youngAgeFilter)
-    .refine(oldAgeFilter)
+    .and(youngAgeFilter)
+    .and(oldAgeFilter)
     .subscribe([men$, women$]);
 
 // Stream the list of people considering the hair color
 personal$.pipe()
-    .switch()
-    .case(blackFilter)
-    .case(blondFilter)
+    .choice()
+    .or(blackFilter)
+    .or(blondFilter)
     .subscribe(blondAndBlack);
 
 // Start streaming the list of people
-personal$.stream([
+personal$.of([
     new Person('Alex', 35, GENDER.MAN, MAJOR.DOCTOR, HAIR.BLOND),
     new Person('John', 45, GENDER.MAN, MAJOR.DRIVER, HAIR.BLACK),
     new Person('Alice', 30, GENDER.WOMAN, MAJOR.DOCTOR, HAIR.BROWN),

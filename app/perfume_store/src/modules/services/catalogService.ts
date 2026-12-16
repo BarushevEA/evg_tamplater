@@ -1,4 +1,4 @@
-import {Observable} from "../../../../../libs/Observables";
+import {Observable} from "evg_observable";
 import {IBrand, IPerfume} from "../env/types";
 import {BRANDS, PRODUCTS} from "../env/mockData";
 

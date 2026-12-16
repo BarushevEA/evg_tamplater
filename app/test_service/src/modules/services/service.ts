@@ -2,7 +2,7 @@ import {ID, IMsg} from "../env/types";
 import {handlerTest1} from "./handlerTest1";
 import {handlerTest2} from "./handlerTest2";
 import {handlerTest3} from "./handlerTest3";
-import {Observable} from "../../../../../libs/Observables";
+import {Observable} from "evg_observable";
 
 export const chanelInput$ = new Observable<IMsg>(undefined);
 export const chanelOutput$ = new Observable<IMsg>(undefined);

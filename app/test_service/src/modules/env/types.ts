@@ -1,4 +1,4 @@
-import {ICallback} from "../../../../../libs/Observables/Types";
+import {ICallback} from "evg_observable";
 
 export type IMsg = {
     id: string;

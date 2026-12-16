@@ -24,7 +24,7 @@ export class AppRoot implements OnInit, OnCreate, OnDestroy, OnMessage {
 
         buttonService$
             .addFilter()
-            .pushFilters([
+            .allOf([
                 (buttonOption: ButtonOptions<TYPE>) => !!buttonOption,
                 (buttonOption: ButtonOptions<TYPE>) => !!buttonOption.type,
                 (buttonOption: ButtonOptions<TYPE>) => !!buttonOption.state,

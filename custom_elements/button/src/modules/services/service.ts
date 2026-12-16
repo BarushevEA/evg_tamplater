@@ -1,4 +1,4 @@
-import {Observable} from "../../../../../libs/Observables";
+import {Observable} from "evg_observable";
 import {ButtonOptions} from "../env/types";
 import {TYPE} from "../../settings/subRoutesEnums";
 import {DEFAULT_BUTTON_OPTIONS} from "../env/variables";

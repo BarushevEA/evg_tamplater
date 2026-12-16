@@ -1,4 +1,4 @@
 import {IMassage} from "../env/types";
-import {Observable} from "../../../../../libs/Observables";
+import {Observable} from "evg_observable";
 
 export const MainEvents$ = new Observable<IMassage>(undefined);
