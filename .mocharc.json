@@ -3,7 +3,7 @@
     "ts-node/register"
   ],
   "spec": [
-    "test/**/*.unit.test.ts"
+    "test/**/*.test.ts"
   ],
   "timeout": 5000
 }

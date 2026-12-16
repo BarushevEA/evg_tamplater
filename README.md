@@ -356,6 +356,22 @@ REGISTER_ROUTES(MAIN_ROUTES.HOME, mergeRouteCollections(main, cars));
 
 setBrowserRoutingMode(BROWSER_ROUTING.SHOW);
 ```
+
+### Known Behavior: 404 on Manual Refresh
+
+The routing system is client-side only — there is no server-side routing. If you
+manually refresh the browser (or open a deep link) on an arbitrary route such as
+`/page2`, the server receives a request for that path and, knowing nothing about
+the client-side routes, typically responds with **404 Not Found**.
+
+This is expected behavior for an SPA without server-side routing and is not
+treated as a bug. Ways to deal with it:
+
+* Configure your hosting/server to rewrite all unknown paths to `index.html`
+  (a common SPA fallback), so the application loads and the router takes over.
+* Avoid sharing deep links to internal routes if server configuration is not
+  available.
+
 ---
 ## Developing Custom Components as Standalone Projects
 
