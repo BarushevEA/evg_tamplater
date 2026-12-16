@@ -104,11 +104,10 @@ export function REGISTER_ROUTES(defaultCommand?: string, routes?: IRouteModel[])
     ROUTE_COMMAND$.next(defaultCommand);
 }
 
-const collector = new Collector();
-
 export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
     private cmd: { [command: string]: IRouteModel } = {};
     private path: { [path: string]: IRouteModel } = {};
+    private readonly collector = new Collector();
 
     constructor(private readonly root: RootBehavior) {
     }
@@ -119,11 +118,11 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
     }
 
     onDestroy(): void {
-        collector.unsubscribeAll();
+        this.collector.unsubscribeAll();
     }
 
     private process(): void {
-        collector.collect(
+        this.collector.collect(
             ROUTE_COMMAND$.pipe()
                 .and(command => !!command)
                 .subscribe(command => this.setCommand(command)),
@@ -133,10 +132,12 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
         if (routes$.getValue()) {
             this.init();
         } else {
-            routes$.pipe()
-                .and(option => !!option)
-                .once()
-                .subscribe(() => this.init());
+            this.collector.collect(
+                routes$.pipe()
+                    .and(option => !!option)
+                    .once()
+                    .subscribe(() => this.init())
+            );
         }
     }
 
