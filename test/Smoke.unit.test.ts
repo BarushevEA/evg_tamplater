@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {Observable} from '../libs/Observables';
+import {Observable} from 'evg_observable';
 
 describe('Smoke', () => {
     it('runs trivial arithmetic', () => {

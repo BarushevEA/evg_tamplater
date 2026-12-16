@@ -21,7 +21,7 @@ const {
     changeBindValues,
     changeSource,
 } = require('../libs/elements/rootElements/rootUtils');
-const {Observable, Collector} = require('../libs/Observables');
+const {Observable, Collector} = require('evg_observable');
 
 // Кастом-элемент для кейсов qsi-for: в реальном приложении шаблон цикла —
 // зарегистрированный компонент с ahe_isCustomAppElement и каналом.

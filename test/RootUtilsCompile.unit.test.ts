@@ -14,7 +14,7 @@ const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
 (globalThis as any).Element = dom.window.Element;
 
 const {detectInjectedData} = require('../libs/elements/rootElements/rootUtils');
-const {Observable, Collector} = require('../libs/Observables');
+const {Observable, Collector} = require('evg_observable');
 const {APP_RANDOM_STR} = require('../libs/env/env');
 
 // Кастом-элемент для кейсов qsi-for / qsi-channel: в реальном приложении
