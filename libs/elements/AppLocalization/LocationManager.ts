@@ -1,7 +1,6 @@
 import {ILocalizedText} from "./types";
 import {LOCATION} from "./location";
-import {Observable} from "../../Observables";
-import {ICallback} from "../../Observables/Types";
+import {Observable, ICallback} from "evg_observable";
 
 export const location$: Observable<LOCATION> = new Observable<LOCATION>(LOCATION.EN);
 

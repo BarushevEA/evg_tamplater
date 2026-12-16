@@ -1,7 +1,6 @@
 import {CONDITION} from "../enums/CONDITION";
 import {QSI_APP_COMPONENT} from "../elements/registrator/registrator";
-import {IObservablePipe, ISubscriber, ISubscriptionLike} from "../Observables/Types";
-import {Collector} from "../Observables";
+import {IObservablePipe, ISubscriber, ISubscriptionLike, Collector} from "evg_observable";
 
 export type Base64 = string;
 export type JsonStr = string;

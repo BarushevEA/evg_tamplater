@@ -1,8 +1,7 @@
 import {IGenerator, Status} from "./Types";
 import {EState} from "./Env";
 import {getNegative, getPositive} from "./Utils";
-import {Observable} from "../Observables";
-import {ICallback, ISubscriptionLike} from "../Observables/Types";
+import {Observable, ICallback, ISubscriptionLike} from "evg_observable";
 
 export abstract class AbstractGenerator implements IGenerator {
     protected state$ = new Observable<EState>(EState.UNDEFINED);
@@ -51,7 +50,7 @@ export abstract class AbstractGenerator implements IGenerator {
     subscribeOnProcess(callback: ICallback<EState>): ISubscriptionLike | undefined {
         if (this.isDestroyed()) return undefined;
 
-        return this.state$.pipe()?.refine(state => state === EState.PROCESS).subscribe(callback);
+        return this.state$.pipe()?.and(state => state === EState.PROCESS).subscribe(callback);
     }
 
     isDestroyed(): boolean {

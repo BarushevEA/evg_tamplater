@@ -1,6 +1,5 @@
 import {AppWindow} from "../../env/browserVariables";
-import {ICallback, IDestroy, IObserver, ISubscriptionLike} from "../../Observables/Types";
-import {Observable} from "../../Observables";
+import {ICallback, IDestroy, IObserver, ISubscriptionLike, Observable} from "evg_observable";
 
 export type IBrowserPath = {
     setWithoutHistory(url: string): void;

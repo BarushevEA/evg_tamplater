@@ -1,5 +1,5 @@
 import {getCustomElement} from "../rootElements/RootHtmlElement";
-import {Observable} from "../../Observables";
+import {Observable} from "evg_observable";
 import {runWhenDocumentReady} from "../rootElements/rootUtils";
 
 export type QSI_APP_COMPONENT = {

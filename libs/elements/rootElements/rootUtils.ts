@@ -3,9 +3,8 @@ import {CONDITION} from "../../enums/CONDITION";
 import {E_DATA_MARKER} from "../../enums/E_DATA_MARKER";
 import {E_ROOT_TAG} from "../../enums/E_ROOT_TAG";
 import {ClassCondition, ClassIf, IAppElement, IChannel, OnIf, RootElement, ValDetails} from "../../env/types";
-import {Observable, quickDeleteFromArray} from "../../Observables";
+import {Observable, quickDeleteFromArray, ICallback} from "evg_observable";
 import {AppDocument} from "../../env/browserVariables";
-import {ICallback} from "../../Observables/Types";
 import {HTML_BLOCK} from "../registrator/registrator";
 
 export const setInnerHtml = (element: HTMLElement, HTMLText: string): void => {
@@ -99,14 +98,14 @@ export const documentReady$ = new Observable<HTMLElement>(null);
 export const runWhenDocumentReady = (callback: ICallback<any>): void => {
     documentReady$
         .pipe()
-        .refine(body => !!body)
-        .setOnce()
+        .and(body => !!body)
+        .once()
         .subscribe(callback);
 
     documentReady$
         .pipe()
         .unsubscribeBy(body => !!body)
-        .setOnce()
+        .once()
         .subscribe(() => {
             const listener = () => {
                 documentReady$.next(AppDocument.body);

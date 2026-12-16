@@ -1,7 +1,7 @@
 import {IRouteModel, IRouteOption, OnDestroy, OnInit, RootBehavior} from "../../env/types";
 import {QSI_APP_COMPONENT} from "../registrator/registrator";
 import {BROWSER_PATH} from "../routing/BrowserPath";
-import {Collector, Observable} from "../../Observables";
+import {Collector, Observable} from "evg_observable";
 
 export enum BROWSER_ROUTING {
     SHOW = "SHOW",
@@ -125,7 +125,7 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
     private process(): void {
         collector.collect(
             ROUTE_COMMAND$.pipe()
-                .refine(command => !!command)
+                .and(command => !!command)
                 .subscribe(command => this.setCommand(command)),
             BROWSER_PATH.subscribe((historyPath: string) => this.setHistory(historyPath))
         )
@@ -134,8 +134,8 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
             this.init();
         } else {
             routes$.pipe()
-                .refine(option => !!option)
-                .setOnce()
+                .and(option => !!option)
+                .once()
                 .subscribe(() => this.init());
         }
     }

@@ -28,8 +28,7 @@ import {
 import {E_DATA_MARKER} from "../../enums/E_DATA_MARKER";
 import {E_ROOT_TAG} from "../../enums/E_ROOT_TAG";
 import {ifDoubleInitVar, txtValBuffer, txtValBufferLength} from "../../env/env";
-import {Collector, Observable} from "../../Observables";
-import {IObservablePipe, ISubscriber, ISubscriptionLike} from "../../Observables/Types";
+import {Collector, Observable, IObservablePipe, ISubscriber, ISubscriptionLike} from "evg_observable";
 
 let ahe_Counter = 0;
 
@@ -250,7 +249,7 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
         transferToChannel<T, V>(chanelCb: () => IChannel, dataCb: (data: T) => V): void {
             this.onMessage$<T>()
                 .pipe()
-                .refine(() => chanelCb())
+                .and(() => chanelCb())
                 .subscribe((data: T) => {
                     chanelCb().sendMessage<V>(dataCb(data));
                 });

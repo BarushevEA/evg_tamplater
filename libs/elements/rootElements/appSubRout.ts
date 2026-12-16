@@ -1,4 +1,4 @@
-import {Observable, quickDeleteFromArray} from "../../Observables";
+import {Observable, quickDeleteFromArray} from "evg_observable";
 import {OnDestroy, OnInit, RootBehavior} from "../../env/types";
 import {QSI_APP_COMPONENT} from "../registrator/registrator";
 import {log} from "../../utils/utils";
@@ -128,7 +128,7 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
 }
 
 SUB_ROUTE_COMMAND$.pipe()
-    .refine(command => command)
+    .and(command => command)
     .subscribe(command => {
         const registered = subRoutesRegistry[command.name];
         if (!registered || !registered.subRoute) {

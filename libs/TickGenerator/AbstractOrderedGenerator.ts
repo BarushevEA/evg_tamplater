@@ -1,7 +1,6 @@
 import {AbstractGenerator} from "./AbstractGenerator";
 import {EState} from "./Env";
-import {OrderedObservable} from "../Observables";
-import {ICallback, IOrderedSubscriptionLike} from "../Observables/Types";
+import {OrderedObservable, ICallback, IOrderedSubscriptionLike} from "evg_observable";
 
 
 export abstract class AbstractOrderedGenerator extends AbstractGenerator {
@@ -14,6 +13,6 @@ export abstract class AbstractOrderedGenerator extends AbstractGenerator {
 
     subscribeOnProcess(callback: ICallback<EState>): IOrderedSubscriptionLike | undefined {
         if (this.isDestroyed()) return undefined;
-        return <IOrderedSubscriptionLike>this.state$.pipe()?.refine(state => state === EState.PROCESS).subscribe(callback);
+        return <IOrderedSubscriptionLike>this.state$.pipe()?.and(state => state === EState.PROCESS).subscribe(callback);
     }
 }
