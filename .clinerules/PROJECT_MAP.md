@@ -152,7 +152,7 @@ sends the array element to each created descendant.
 | `counter` | Basic counter: `qsi-bind`, `qsi-click`, `qsi-cls`, `qsi-if` |
 | `todo_demo` | Todo list: routing (`qsi-route`), `qsi-for` + channels, `qsi-inject_to`, reactivity |
 | `perfume_store` | Demo store: catalog + brand filter, `qsi-for`/`qsi-src` (SVG images), shared cart, routing |
-| `home_organizer` | Full example: routing, channels, localization, services |
+| `home_organizer` | Full example: `qsi-for` lists (menu/tasks), `qsi-inject_to`, localization (`Languages`), services; **no routing** |
 | `routing_collections` | Live routing example with route collections |
 | others | Test ones: `iframe-test`, `decorators_test`, `test-route`, `observable_tests`, etc. |
 
