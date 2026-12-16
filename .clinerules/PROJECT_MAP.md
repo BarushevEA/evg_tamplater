@@ -1,156 +1,177 @@
-# PROJECT MAP — карта проекта `evg_tamplater` (Qusi)
+# PROJECT MAP — `evg_tamplater` (Qusi)
 
-Лёгкий веб-фреймворк, вдохновлённый Angular, но с **нативным рендерингом** (без virtual DOM) и упором
-на минимальный размер бандла. Репозиторий — моно-репо с CLI-генератором проектов/компонентов, рантайм-
-библиотеками и набором демо-приложений.
+A lightweight web framework inspired by Angular, but with **native rendering** (no virtual DOM) and an
+emphasis on minimal bundle size. The repository is a monorepo with a CLI generator for
+projects/components, runtime libraries, and a set of demo applications.
 
-Пакет: `qusi` (QuickSimple). Автор: Barushev Evgeny.
+Package: `qusi` (QuickSimple). Author: Barushev Evgeny.
 
 ---
 
-## 1. Структура репозитория
+## 1. Repository structure
 
 ```
 evg_tamplater/
-├── pm.js                      ← CLI-точка входа (bin: qusi / create-qusi)
-├── consoleHelper.js           ← интерактивные вопросы + нормализация имён
-├── package.json               ← зависимости: webpack 5, TS 5.4, babel, sass
-├── README.md                  ← документация фреймворка (атрибуты qsi-*, роутинг)
-├── FINDINGS.md                ← находки и будущие задачи (см. отдельный файл)
+├── pm.js                      ← CLI entry point (bin: qusi / create-qusi)
+├── consoleHelper.js           ← interactive prompts + name normalization
+├── package.json               ← dependencies: webpack 5, TS 5.4, babel, sass
+├── README.md                  ← framework documentation (qsi-* attributes, routing)
+├── FINDINGS.md                ← findings and future tasks (see separate file)
 │
 ├── storage/
-│   └── empty_project_example/ ← ЭТАЛОН-ШАБЛОН нового проекта (копируется pm.js)
+│   └── empty_project_example/ ← REFERENCE TEMPLATE for a new project (copied by pm.js)
 │
-├── libs/                      ← рантайм-библиотеки фреймворка (TS)
+├── libs/                      ← framework runtime libraries (TS)
 │
-├── app/                       ← приложения (сгенерированы из шаблона)
-├── custom_elements/           ← переиспользуемые кастом-элементы + реестр csmReg.json
-└── builds/                    ← артефакты сборки (index.html + бандл JS)
+├── app/                       ← applications (generated from the template)
+├── custom_elements/           ← reusable custom elements + csmReg.json registry
+└── builds/                    ← build artifacts (index.html + JS bundle)
 ```
 
 ---
 
-## 2. Рантайм-библиотеки (`../libs`)
+## 2. Runtime libraries (`../libs`)
 
-| Директория | Содержимое |
+| Directory | Contents |
 |---|---|
-| `Observables/` | Реактивность: `Observable`, `OrderedObservable`, `Pipe`, `Collector`, `SubscribeObject` |
-| `TickGenerator/` | Тики/таймеры: `GInterval`, `GTimeout`, `GAnimationFrame`, `GMeter`, декораторы |
-| `elements/` | Ядро рендеринга: `rootElements/` (appRoute, appSubRout, qsiBind, RenderManager), `registrator/`, `routing/BrowserPath`, `AppLocalization/` |
+| `Observables/` | Reactivity: `Observable`, `OrderedObservable`, `Pipe`, `Collector`, `SubscribeObject` |
+| `TickGenerator/` | Ticks/timers: `GInterval`, `GTimeout`, `GAnimationFrame`, `GMeter`, decorators |
+| `elements/` | Rendering core: `rootElements/` (appRoute, appSubRout, qsiBind, RenderManager), `registrator/`, `routing/BrowserPath`, `AppLocalization/` |
 | `enums/` | `CONDITION`, `E_ROOT_TAG`, `E_DATA_MARKER` |
 | `utils/` | cssParser, idGenerator, isMobile, appInfo |
-| `env/` | Окружение: env.ts, browserVariables, types.ts |
-| `js/custom_element/` | JS-утилиты для CLI: копирование/удаление файлов, регистрация кастом-элементов |
+| `env/` | Environment: env.ts, browserVariables, types.ts |
+| `js/custom_element/` | JS utilities for the CLI: file copy/delete, custom element registration |
 
-### Ядро рендеринга (`../libs/elements`)
+### Rendering core (`../libs/elements`)
 
-- **`rootElements/RootHtmlElement.ts`** — generic-класс `HTMLElement`, обёртка над компонентом пользователя.
-  Lifecycle (`connectedCallback`/`disconnectedCallback`), `detectChanges()`, каналы сообщений.
-- **`rootElements/rootUtils.ts`** — «компилятор»: сканирует DOM, находит `qsi-*`-атрибуты и компилирует их
-  в списки наблюдений; функции дельта-обновления (`changeForOf`, `changeIfConditions`, `changeClsConditions`,
-  `changeBindValues`, `changeSource`, ...).
-- **`rootElements/managers/RenderManager.ts`** — точка запуска (`RENDER_MANAGER` singleton), создаёт тег
-  приложения и вставляет стили.
-- **`rootElements/managers/APP_TAG_NAME.ts`** — имя тега приложения (используется в `modules.ts`).
-- **`rootElements/appRoute.ts`** — роутинг: `ROUTE_COLLECTION`, `REGISTER_ROUTES`, `ROUTE().SHOW_PAGE()`.
-- **`rootElements/appSubRout.ts`** — вложенные роуты: `SUB_ROUTE().SHOW_PAGE()`.
-- **`rootElements/appText.ts`** — `QSI_APP_ROOT_AppTxt`, корневой элемент текстовых значений (пока заглушка).
-- **`registrator/registrator.ts`** — регистрация компонентов через `customElements.define()`.
-- **`registrator/registerRootElements.ts`** — регистрация встроенных корневых элементов
+- **`rootElements/RootHtmlElement.ts`** — a generic `HTMLElement` class wrapping the user component.
+  Lifecycle (`connectedCallback`/`disconnectedCallback`), `detectChanges()`, message channels.
+- **`rootElements/rootUtils.ts`** — the "compiler": scans the DOM, finds `qsi-*` attributes and compiles
+  them into observation lists; delta-update functions (`changeForOf`, `changeIfConditions`,
+  `changeClsConditions`, `changeBindValues`, `changeSource`, ...).
+- **`rootElements/managers/RenderManager.ts`** — the launch point (`RENDER_MANAGER` singleton), creates the
+  application tag and injects styles.
+- **`rootElements/managers/APP_TAG_NAME.ts`** — the application tag name (used in `modules.ts`).
+- **`rootElements/appRoute.ts`** — routing: `ROUTE_COLLECTION`, `REGISTER_ROUTES`, `ROUTE().SHOW_PAGE()`.
+- **`rootElements/appSubRout.ts`** — nested routes: `SUB_ROUTE().SHOW_PAGE()`.
+- **`rootElements/appText.ts`** — `QSI_APP_ROOT_AppTxt`, the root element for text values (currently a stub).
+- **`registrator/registrator.ts`** — component registration via `customElements.define()`.
+- **`registrator/registerRootElements.ts`** — registration of built-in root elements
   (`qsi-bind`, `app-route`, `app-subroute`, text-value).
-- **`routing/BrowserPath.ts`** — обёртка над History API + `popstate` как Observable.
+- **`routing/BrowserPath.ts`** — a wrapper over the History API + `popstate` as an Observable.
 
 ---
 
-## 3. Анатомия приложения (`app/<name>/`)
+## 3. Application anatomy (`app/<name>/`)
 
 ```
 <app>/
-├── cm.js                      ← CLI создания компонента внутри приложения
-├── addCustomElement.js        ← CLI добавления кастом-элемента
+├── cm.js                      ← CLI for creating a component inside the application
+├── addCustomElement.js        ← CLI for adding a custom element
 ├── webpack.config.js + .babelrc + tsconfig.json
 ├── buildOptions/              ← flags.js, appPath.js, cssEncryptList.js, templateOptions.js
-├── buildTemplateHandler/      ← tamplateHandler.js, cssHandler.js, utils.js (обработка HTML/SCSS при билде)
+├── buildTemplateHandler/      ← tamplateHandler.js, cssHandler.js, utils.js (HTML/SCSS processing at build)
 └── src/
-    ├── index.ts               ← точка входа (APP_INFO, RENDER_MANAGER.register/run)
+    ├── index.ts               ← entry point (APP_INFO, RENDER_MANAGER.register/run)
     ├── settings/              ← info.ts, modules.ts, routes.ts, subRoutes.ts, subRoutesEnums.ts
     └── modules/
         ├── css/               ← style.scss, _variables, _mixins, _fonts, assets/
         ├── env/               ← types.ts, enums, mockData
-        ├── elements/          ← компоненты: root.html, appRoot.ts + <name>/<name>.ts + <name>.html
-        └── services/          ← сервисы + observables
+        ├── elements/          ← components: root.html, appRoot.ts + <name>/<name>.ts + <name>.html
+        └── services/          ← services + observables
 ```
 
-**Ключевые файлы:**
-- `src/settings/modules.ts` — реестр всех компонентов (`getOption(ClassName, "tag", "MARKER")`).
-- `buildOptions/templateOptions.js` — карта «маркер → файл шаблона» + `CSS_Marker`.
-- `buildOptions/flags.js` — флаги сборки (`isCssEncrypt`, `isJsCssProcess`).
+**Key files:**
+- `src/settings/modules.ts` — the registry of all components (`getOption(ClassName, "tag", "MARKER")`).
+- `buildOptions/templateOptions.js` — the "marker → template file" map + `CSS_Marker`.
+- `buildOptions/flags.js` — build flags (`isCssEncrypt`, `isJsCssProcess`).
 
 ---
 
-## 4. Пайплайн сборки (`npm run build:<name>`)
+## 4. Build pipeline (`npm run build:<name>`)
 
-Три шага подряд (см. `../package.json` приложения):
+Three steps in a row (see the application's `../package.json`):
 
 ```
 1. webpack (--mode=production)
-   → TS компилируется (ts-loader + babel-loader), бандл с маркерами-заглушками
+   → TS is compiled (ts-loader + babel-loader), a bundle with placeholder markers
    → builds/<name>/<name>.js
 
-2. tamplateHandler.js (инъекция HTML)
-   → копирует assets/
-   → для каждого маркера: читает HTML, минифицирует, {{x}} → <qsi-bind>x</qsi-bind>
-   → заменяет маркер в бандле
+2. tamplateHandler.js (HTML injection)
+   → copies assets/
+   → for each marker: reads the HTML, minifies it, {{x}} → <qsi-bind>x</qsi-bind>
+   → replaces the marker in the bundle
 
-3. cssHandler.js (SCSS + шифрование классов)
-   → компилирует style.scss через sass
-   → (опционально) шифрует имена CSS-классов
-   → заменяет CSS_Marker на реальный CSS
+3. cssHandler.js (SCSS + class encryption)
+   → compiles style.scss via sass
+   → (optionally) encrypts CSS class names
+   → replaces CSS_Marker with the real CSS
 ```
 
-**Итог:** один самодостаточный JS-файл (обычно ~20–50 КБ в зависимости от состава приложения;
-минимальные тестовые — от 5 КБ), который сам создаёт весь DOM. `index.html` в `../builds`
-создаётся вручную (пайплайн его не генерирует).
+**Result:** one self-contained JS file (usually ~20–50 KB depending on the application's composition;
+minimal test ones — from 5 KB) that creates the entire DOM itself. `index.html` in `../builds`
+is created manually (the pipeline does not generate it).
 
 ---
 
-## 5. Поток рантайма
+## 5. Runtime flow
 
 ```
 index.ts
   → APP_INFO.init()
-  → RENDER_MANAGER.register(MODULES)   // customElements.define для каждого компонента
-  → RENDER_MANAGER.run()               // ждёт DOMContentLoaded, создаёт <app-xxx>, вставляет стили
-      → connectedCallback корневого элемента
+  → RENDER_MANAGER.register(MODULES)   // customElements.define for each component
+  → RENDER_MANAGER.run()               // waits for DOMContentLoaded, creates <app-xxx>, injects styles
+      → connectedCallback of the root element
           → innerHTML = template (root.html)
-          → detectInjectedData()       // компиляция qsi-* в списки
+          → detectInjectedData()       // compiles qsi-* into lists
           → onInit()
-          → detectChanges()            // дельта-обновление
+          → detectChanges()            // delta update
 ```
 
-**Реактивность:** сервисы хранят состояние в `Observable`; мутации → `next()` → подписчики → `detectChanges()`.
-**Связь компонентов:** каналы (`qsi-channel`/`sendMessage`/`onMessage$`); `qsi-for` автоматически шлёт
-элемент массива каждому созданному потомку.
+**Reactivity:** services store state in an `Observable`; mutations → `next()` → subscribers → `detectChanges()`.
+**Component communication:** channels (`qsi-channel`/`sendMessage`/`onMessage$`); `qsi-for` automatically
+sends the array element to each created descendant.
 
 ---
 
-## 6. CLI-генераторы
+## 6. CLI generators
 
-- **`../pm.js`** — создание проекта/кастом-элемента. Копирует `../storage/empty_project_example` →
-  `app/<name>` или `custom_elements/<name>`, подставляет имя в `appPath.js`, `package.json`, `info.ts`.
-  Команды: `p` (проект), `cstm` (кастом-элемент), `sbs` (интерактив).
-- **`cm.js`** (внутри приложения) — создание компонента: маркер в `templateOptions.js`, регистрация в
-  `modules.ts`, заготовка `.ts`/`.html`/`.scss`. **ВНИМАНИЕ: шаблон устарел** (см. FINDINGS.md).
+- **`../pm.js`** — creating a project/custom element. Copies `../storage/empty_project_example` →
+  `app/<name>` or `custom_elements/<name>`, substitutes the name into `appPath.js`, `package.json`, `info.ts`.
+  Commands: `p` (project), `cstm` (custom element), `sbs` (interactive).
+- **`cm.js`** (inside the application) — creating a component: a marker in `templateOptions.js`,
+  registration in `modules.ts`, a `.ts`/`.html`/`.scss` stub. **WARNING: the template is outdated**
+  (see FINDINGS.md).
 
 ---
 
-## 7. Демо-приложения
+## 7. Demo applications
 
-| Приложение | Что демонстрирует |
+| Application | What it demonstrates |
 |---|---|
-| `counter` | Базовый счётчик: `qsi-bind`, `qsi-click`, `qsi-cls`, `qsi-if` |
-| `todo_demo` | Todo-лист: роутинг (`qsi-route`), `qsi-for` + каналы, `qsi-inject_to`, реактивность |
-| `perfume_store` | Демо-магазин: каталог + фильтр бренда, `qsi-for`/`qsi-src` (SVG-картинки), общая корзина, роутинг |
-| `home_organizer` | Полный пример: роутинг, каналы, локализация, сервисы |
-| `routing_collections` | Живой пример роутинга с коллекциями маршрутов |
-| остальные | Тестовые: `iframe-test`, `decorators_test`, `test-route`, `observable_tests` и др. |
+| `counter` | Basic counter: `qsi-bind`, `qsi-click`, `qsi-cls`, `qsi-if` |
+| `todo_demo` | Todo list: routing (`qsi-route`), `qsi-for` + channels, `qsi-inject_to`, reactivity |
+| `perfume_store` | Demo store: catalog + brand filter, `qsi-for`/`qsi-src` (SVG images), shared cart, routing |
+| `home_organizer` | Full example: routing, channels, localization, services |
+| `routing_collections` | Live routing example with route collections |
+| others | Test ones: `iframe-test`, `decorators_test`, `test-route`, `observable_tests`, etc. |
+
+---
+
+## 8. Node environment
+
+If `node`/`npm` is not in the shell `PATH`, look for it in the WebStorm directories.
+Current location (WebStorm 2026.3, node v24.19.0):
+
+```
+/Users/Yevhen.Barushev/Library/Application Support/JetBrains/WebStorm2026.3/node/versions/24.19.0/bin
+```
+
+Add it to PATH before running npm/tsc/mocha commands:
+
+```bash
+export PATH="/Users/Yevhen.Barushev/Library/Application Support/JetBrains/WebStorm2026.3/node/versions/24.19.0/bin:$PATH"
+```
+
+The version directory may change with WebStorm updates — if the path is not found, search for
+`node` under `~/Library/Application Support/JetBrains/WebStorm*/node/versions/*/bin`.
