@@ -187,6 +187,14 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
     }
 
     private setRoute(routeModel: IRouteModel): void {
+        // Явно уничтожаем предыдущую страницу до замены innerHTML:
+        // не полагаемся только на disconnectedCallback. Предохранитель
+        // destroyElement() не даст логике выполниться дважды при удалении.
+        const previousPage = this.root.firstElementChild as RootBehavior | null;
+        if (previousPage && typeof previousPage.destroyElement === "function") {
+            previousPage.destroyElement();
+        }
+
         const tagName = routeModel.component.qsi_app_tag_name;
         this.root.innerHTML = `<${tagName}></${tagName}>`;
     }

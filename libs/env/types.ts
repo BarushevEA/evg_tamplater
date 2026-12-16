@@ -64,6 +64,7 @@ export type RootBehavior = {
     parentChanelReady$(): IChanelListener<IChannel>;
     onMessage$<T>(): IChanelListener<T>;
     detectChanges(): void;
+    destroyElement(): void;
     collect(...subscriptionLikeList: ISubscriptionLike[]): void;
     getElementsBoundToMethod(method: any): HTMLElement[];
     destroy(): void;

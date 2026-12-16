@@ -50,6 +50,7 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
         ahe_clr: Collector;
         ahe_cmt: any;
         ahe_pnt_chl: IChannel;
+        ahe_isDestroyed = false;
 
         ahe_onAdt$: Observable<boolean>;
         ahe_bfrIni$: Observable<boolean>;
@@ -181,6 +182,16 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
                     return;
                 }
             }
+
+            this.destroyElement();
+        }
+
+        destroyElement(): void {
+            // Предохранитель от двойного выполнения: роутер вызывает
+            // destroyElement() явно до замены innerHTML, а эхо-вызов
+            // disconnectedCallback при удалении элемента логику повторять не должен.
+            if (this.ahe_isDestroyed) return;
+            this.ahe_isDestroyed = true;
 
             this.ahe_bfrDst$.next(true);
 
