@@ -108,6 +108,10 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
     private cmd: { [command: string]: IRouteModel } = {};
     private path: { [path: string]: IRouteModel } = {};
     private readonly collector = new Collector();
+    // Предохранитель от двойного рендера: BROWSER_PATH.set()/setWithoutHistory()
+    // синхронно дёргают popState(), который эхом возвращается в setHistory().
+    // Пока мы сами синхронизируем history, этот эхо-вызов подавляется.
+    private isSyncingHistory = false;
 
     constructor(private readonly root: RootBehavior) {
     }
@@ -160,14 +164,24 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
             case BROWSER_ROUTING.HIDDEN:
                 break;
             case BROWSER_ROUTING.SHOW:
-                BROWSER_PATH.set(this.cmd[command].path);
+                this.syncHistory(() => BROWSER_PATH.set(this.cmd[command].path));
                 break;
             case BROWSER_ROUTING.SHOW_WITHOUT_HISTORY:
-                BROWSER_PATH.setWithoutHistory(this.cmd[command].path);
+                this.syncHistory(() => BROWSER_PATH.setWithoutHistory(this.cmd[command].path));
+        }
+    }
+
+    private syncHistory(apply: () => void): void {
+        this.isSyncingHistory = true;
+        try {
+            apply();
+        } finally {
+            this.isSyncingHistory = false;
         }
     }
 
     private setHistory(historyPath: string): void {
+        if (this.isSyncingHistory) return;
         if (!(historyPath in this.path)) return;
         this.setRoute(this.path[historyPath]);
     }
