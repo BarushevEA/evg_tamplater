@@ -2,6 +2,28 @@
 
 When a task requires reading many files, investigating unfamiliar modules, auditing tests, or executing isolated refactoring subtasks across multiple directories, act as an orchestrator and delegate self-contained subtasks to child CLI agents instead of bloating your own context window.
 
+### MANDATORY DELEGATION — these two rules are NOT judgment calls
+
+Apply them mechanically, before any other decision:
+
+1. **Trigger word.** If the user's message contains `сабагент` (in any form),
+   `делег`, or `delegate`, you MUST delegate the task to a subagent via
+   `cline -y` (see "How to Execute a Subagent via Terminal"). Do NOT execute
+   it directly, no matter how small or trivial it looks.
+
+2. **Hard default.** Delegate ANY task that involves at least one of:
+   - running a build, `tsc`, tests, or any verification command;
+   - reading more than 2 files;
+   - editing more than 2 files.
+
+   Execute directly ONLY when the task is a single-file edit or a pure
+   question/answer that reads no files and runs no commands.
+
+When in doubt, delegate — an unnecessary subagent costs far less than
+bloating the main context window. These two rules OVERRIDE the softer
+thresholds in the sections below; those sections describe HOW to delegate
+well, not WHETHER to.
+
 ### When to Spawn a Subagent
 - Deep codebase exploration across >5 files to answer an architectural question.
 - Running and fixing isolated test suites or type errors in a separate module.
@@ -10,7 +32,7 @@ When a task requires reading many files, investigating unfamiliar modules, audit
 - **Anti-recursion rule:** If your prompt starts with `[SUBAGENT]` or you are running in non-interactive headless mode, NEVER spawn another `cline` subagent. Execute the task directly and exit.
 
 ### Hybrid Model for Bulk Changes with Verification
-Delegate when a task is mechanical (copy a canonical file, insert a known export, apply a uniform patch) and touches **5+ files**, or touches fewer files but its verification produces bulky output (multi-app generator runs, `tsc`/build logs, per-file diffs). Even selective reading of many files (canonical sources, diffs, verification output) burns the main context; the subagent's own context absorbs the bulk. Below 5 files with light verification, execute directly — delegation overhead exceeds the context saved.
+Delegate when a task is mechanical (copy a canonical file, insert a known export, apply a uniform patch) and touches **5+ files**, or touches fewer files but its verification produces bulky output (multi-app generator runs, `tsc`/build logs, per-file diffs). Even selective reading of many files (canonical sources, diffs, verification output) burns the main context; the subagent's own context absorbs the bulk. The hard default in MANDATORY DELEGATION above already decides WHETHER to delegate; this section describes the division of labor once delegation is triggered.
 
 Division of labor:
 - **Subagent does:** apply the mechanical changes, run verification (generator runs, `tsc`, builds), revert test artifacts, and report back.
@@ -21,7 +43,7 @@ Subagent contract (include in the prompt):
 - Do NOT make scope decisions; if a blocker requires one (missing prerequisite, unexpected file variant), STOP and report it instead of improvising.
 - Return: diff-stat, per-step verification results (exit codes, errors), and any deviations from the plan. Max 40 lines.
 
-When the task is judgment-heavy end-to-end (architectural decisions, ambiguous variants, acceptance criteria that require first-hand evidence), execute directly — delegation would mean outsourcing the decisions themselves.
+When the task is judgment-heavy end-to-end (architectural decisions, ambiguous variants, acceptance criteria that require first-hand evidence), execute directly — delegation would mean outsourcing the decisions themselves. This carve-out yields to the hard default above: if the task also hits those thresholds, delegate the mechanical parts and keep the judgment calls yourself.
 
 ### How to Execute a Subagent via Terminal
 Run a single sequential subagent at a time (local GPU processes one request queue) using isolated task execution and write the concise result to `/tmp/`:
