@@ -137,7 +137,7 @@ async function handleCommand() {
     }
 
     try {
-        if (cmdCommand == COMMAND.CREATE_STEP_BY_STEP || !cmdCommand) {
+        if (cmdCommand === COMMAND.CREATE_STEP_BY_STEP || !cmdCommand) {
             if (await handleCmd()) await handleDir();
         }
     } catch (error) {
@@ -147,8 +147,6 @@ async function handleCommand() {
         handleArguments();
     }
 }
-
-handleCommand();
 
 /**
  * Represents a Maker object which is responsible for creating component templates and registering them in the module.
@@ -240,7 +238,7 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, 
     }
 }`;
         this.scssMixinTemplate = `
-@import "../../${levels}css/mixins";
+@use "../../${levels}css/mixins";
 
 @mixin ${this.pathPart}() {
 }
@@ -275,11 +273,11 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, 
             this.scssStyleFilePath,
             [
                 {
-                    line: `@import "../elements/${this.componentScssImportMixinPath}";`,
+                    line: `@use "../elements/${this.componentScssImportMixinPath}";`,
                 },
                 {
                     target: ".app {",
-                    line: `  @include ${this.pathPart}();`,
+                    line: `  @include ${this.pathPart}.${this.pathPart}();`,
                 }
             ]
         );
@@ -355,3 +353,7 @@ function handleArguments() {
 function handleError(error) {
     if (error) throw error;
 }
+
+// Entry point: must run AFTER `class Maker` and all function declarations,
+// otherwise direct CLI mode (`c`) hits a TDZ crash in `new Maker()`.
+handleCommand();

@@ -1,6 +1,8 @@
 const path = require("path");
-const {getTemplatePath, getModulesPath} = require("./buildTemplateHandler/utils");
+const {getTemplatePath, getModulesPath, getSCSSPath} = require("./buildTemplateHandler/utils");
 const fs = require("fs");
+const {askQuestionClose, askQuestion, normalizeName, normalizeComponentName} = require("../../consoleHelper");
+const {addFileLineAfter} = require("../../libs/js/custom_element/addFileLineAfter");
 /**
  * Enum representing possible commands.
  * @enum {string}
@@ -8,6 +10,7 @@ const fs = require("fs");
 const COMMAND = {
     CREATE_COMPONENT: "c",
     COMPONENT_DIR: "d",
+    CREATE_STEP_BY_STEP: "sbs",
 };
 
 /**
@@ -43,13 +46,13 @@ const modulesPath = getModulesPath();
  *
  * @type {string}
  */
-const cmdCommand = process.argv[2];
+let cmdCommand = process.argv[2];
 /**
  * Represents the name of a new component.
  *
  * @type {string}
  */
-const newComponentName = process.argv[3];
+let newComponentName = process.argv[3];
 
 /**
  * Represents the directory path provided as a command line argument.
@@ -59,13 +62,13 @@ const newComponentName = process.argv[3];
  * @description The value of this variable is extracted from the command line arguments list using process.argv[4].
  *              It should be a string representing the directory path passed as a command line argument.
  */
-const cmdDir = process.argv[4];
+let cmdDir = process.argv[4];
 /**
  * Represents the command line argument for the new directory.
  *
  * @type {string}
  */
-const newDir = process.argv[5];
+let newDir = process.argv[5];
 
 /**
  * Custom directory path.
@@ -73,6 +76,77 @@ const newDir = process.argv[5];
  * @type {string}
  */
 let customDir = "";
+
+async function handleCommand() {
+    const handleCmd = async () => {
+        let isDir = false;
+
+        let action = await askQuestion(
+            "Choose action:\n1. Enter component name\n2. Enter component name with dir\n3. Exit\n"
+        );
+
+        switch (action) {
+            case "":
+                action = await askQuestion("Component name:\n");
+                cmdCommand = COMMAND.CREATE_COMPONENT;
+                newComponentName = normalizeComponentName(action)
+                break
+            case "1":
+                action = await askQuestion("Component name:\n");
+                cmdCommand = COMMAND.CREATE_COMPONENT;
+                newComponentName = normalizeComponentName(action)
+                break;
+            case "2":
+                action = await askQuestion("Component name:\n");
+                cmdCommand = COMMAND.CREATE_COMPONENT;
+                newComponentName = normalizeComponentName(action)
+                isDir = true
+                break;
+            case "3":
+                process.exit(0);
+                break
+            default:
+        }
+
+        return isDir
+    }
+    const handleDir = async () => {
+        let action = await askQuestion(
+            "Choose action:\n1. Default component dir\n2. Enter component dir\n3. Exit\n"
+        );
+
+        switch (action) {
+            case "":
+                cmdDir = ""
+                newDir = ""
+                break
+            case "1":
+                cmdDir = ""
+                newDir = ""
+                break;
+            case "2":
+                action = await askQuestion("component dir:\n");
+                cmdDir = COMMAND.COMPONENT_DIR;
+                newDir = normalizeName(action)
+                break;
+            case "3":
+                process.exit(0);
+                break
+            default:
+        }
+    }
+
+    try {
+        if (cmdCommand === COMMAND.CREATE_STEP_BY_STEP || !cmdCommand) {
+            if (await handleCmd()) await handleDir();
+        }
+    } catch (error) {
+        console.log("ERROR:", error);
+    } finally {
+        askQuestionClose();
+        handleArguments();
+    }
+}
 
 /**
  * Represents a Maker object which is responsible for creating component templates and registering them in the module.
@@ -85,10 +159,12 @@ class Maker {
     absoluteDirPath
     tsFileName
     htmlFileName
+    scssStyleFilePath
     scssMixinFileName
     componentTsPath
     componentHtmlPath
     componentScssMixinPath
+    componentScssImportMixinPath
     absoluteComponentTsPath
     absoluteComponentHtmlPath
     absoluteComponentScssMixinPath
@@ -107,10 +183,12 @@ class Maker {
         this.dir = path.join(customDir, this.pathPart);
         this.tsFileName = `${this.pathPart}.ts`;
         this.htmlFileName = `${this.pathPart}.html`;
+        this.scssStyleFilePath = getSCSSPath();
         this.scssMixinFileName = `_${this.pathPart}.scss`;
         this.componentTsPath = path.join(this.dir, this.tsFileName);
         this.componentHtmlPath = path.join(this.dir, this.htmlFileName);
         this.componentScssMixinPath = path.join(this.dir, this.scssMixinFileName);
+        this.componentScssImportMixinPath = path.join(this.dir,this.pathPart);
         this.absoluteDirPath = getTemplatePath(this.dir);
         this.absoluteComponentTsPath = getTemplatePath(this.componentTsPath);
         this.absoluteComponentHtmlPath = getTemplatePath(this.componentHtmlPath);
@@ -135,15 +213,19 @@ class Maker {
 
         this.htmlTemplate = `<div>Hello ${this.htmlFileName}</div>`;
         this.tsTemplate = `
-import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../${levels}libs/elements/types";
+import {OnCreate, OnDestroy, OnInit, RootBehavior, OnMessage} from "../../../../../../${levels}libs/env/types";
+import {log} from "../../../../../../${levels}libs/utils/utils";
 
-export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy {
-    readonly root;
+// Component tag example: <${this.tag}></${this.tag}>
+export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
 
-    constructor(root: RootBehavior) {
-        this.root = root;
+    constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
+    }
+    
+    onMessage(message: any): void {
+        log(this.root.tagName, "message:", message);
     }
 
     onCreate(): void {
@@ -156,6 +238,8 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy {
     }
 }`;
         this.scssMixinTemplate = `
+@use "../../${levels}css/mixins";
+
 @mixin ${this.pathPart}() {
 }
         `;
@@ -182,7 +266,21 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy {
 
             this.createTemplates();
             this.registerOnModules();
+
         });
+
+        addFileLineAfter(
+            this.scssStyleFilePath,
+            [
+                {
+                    line: `@use "../elements/${this.componentScssImportMixinPath}";`,
+                },
+                {
+                    target: ".app {",
+                    line: `  @include ${this.pathPart}.${this.pathPart}();`,
+                }
+            ]
+        );
     }
 
     registerOnModules() {
@@ -204,8 +302,6 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy {
         });
     }
 }
-
-handleArguments();
 
 /**
  * Handles the arguments passed to a command.
@@ -257,3 +353,7 @@ function handleArguments() {
 function handleError(error) {
     if (error) throw error;
 }
+
+// Entry point: must run AFTER `class Maker` and all function declarations,
+// otherwise direct CLI mode (`c`) hits a TDZ crash in `new Maker()`.
+handleCommand();

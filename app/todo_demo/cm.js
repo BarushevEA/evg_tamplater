@@ -148,8 +148,6 @@ async function handleCommand() {
     }
 }
 
-handleCommand();
-
 /**
  * Represents a Maker object which is responsible for creating component templates and registering them in the module.
  */
@@ -355,3 +353,7 @@ function handleArguments() {
 function handleError(error) {
     if (error) throw error;
 }
+
+// Entry point: must run AFTER `class Maker` and all function declarations,
+// otherwise direct CLI mode (`c`) hits a TDZ crash in `new Maker()`.
+handleCommand();

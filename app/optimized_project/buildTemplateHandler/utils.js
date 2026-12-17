@@ -16,6 +16,10 @@ exports.getTemplatePath = (fileName) => {
 exports.getCSSPath = () => {
     return path.join(__dirname, appPath.CSSDirPath, "style.css");
 };
+// App SCSS style full path
+exports.getSCSSPath = () => {
+    return path.join(__dirname, appPath.CSSDirPath, "style.scss");
+};
 
 exports.getModulesPath = () => {
     return path.join(__dirname, appPath.ModulesPath);
