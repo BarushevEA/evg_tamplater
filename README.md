@@ -103,6 +103,42 @@ deliberate contract, not a bug.
 Support for `qsi-for` on plain elements is a possible future extension, but
 it is not implemented (see epic `render-core-hardening`).
 
+#### Automatic data delivery in qsi-for
+
+Every element created by `qsi-for` automatically receives the corresponding
+array item through the component channel. The compiler
+(`updateForOfChildren` → `handleCirclesChannelData` in
+`libs/elements/rootElements/rootUtils.ts`) calls `sendMessage(item)` on each
+created child element, and the child component receives it in one of two ways:
+
+* **Explicit subscription:** subscribe to `this.root.onMessage$<T>()` — the
+  usual way, done in `onCreate()` or `onInit()`.
+* **Lifecycle hook:** implement an `onMessage(message)` method in the
+  component class — the framework subscribes it to the channel automatically
+  during `connectedCallback`.
+
+Data is re-sent to every child on each list update (additions, removals,
+reordering), so the child always reflects the current array item.
+
+Delivery works **only for custom (app) elements** — plain elements such as
+`<div>` never receive the data (the same `isAppElement` restriction as
+[qsi-for on plain elements](#qsi-for-on-plain-elements)).
+
+**Example** (from `todo_demo`):
+
+```html
+<app-task_item qsi-for="tasks"></app-task_item>
+```
+
+```typescript
+// task_item.ts — each created item automatically receives its task
+onCreate(): void {
+    this.root.onMessage$<ITask>().subscribe((data: ITask) => {
+        this.applyTask(data);
+    });
+}
+```
+
 ###  Other Attributes
 
 * `qsi-handle="functionName"`: Calls `functionName` and allows access to related elements for processing.
@@ -157,6 +193,36 @@ The `qsi-cls` attribute allows dynamic class manipulation based on conditions.
 <div qsi-cls="class1:condition1 class2:condition2 class3:condition3"></div>
 <div class="class0" qsi-cls="class1:condition1 class2:condition2 class3:condition3"></div>
 <div qsi-cls="condition?class1:class2"></div>
+```
+
+#### Where the class is applied
+
+`qsi-cls` is applied to **the element that carries the attribute itself**, not
+to its descendants. The compiler (`changeClsConditions` in
+`libs/elements/rootElements/rootUtils.ts`) stores the element with the
+attribute in the class-conditions list and toggles classes on that exact
+element during `detectChanges()`.
+
+A common mistake is putting the attribute on a wrapper and expecting the class
+to land on an inner element:
+
+```html
+<!-- WRONG: the class is added to the whole row, not to the icon -->
+<div class="row" qsi-cls="row_active:isActive">
+    <span class="icon"></span>
+</div>
+
+<!-- RIGHT: put qsi-cls on the element that should get the class -->
+<div class="row">
+    <span class="icon" qsi-cls="icon_active:isActive"></span>
+</div>
+```
+
+Real example from `perfume_store` — the ternary form is applied to the tab
+element itself:
+
+```html
+<div class="brand_tab" qsi-cls="isActive?brand_tab_active:">{{brandName}}</div>
 ```
 
 #### CSS Encryption Note
