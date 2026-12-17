@@ -1,0 +1,112 @@
+import {expect} from 'chai';
+
+// Ядро шифрования — чистый JS-модуль из шаблона (без side effects при require).
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const {getEncryptedObject} = require('../storage/empty_project_example/buildTemplateHandler/encryptClasses');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const encryptList = require('../storage/empty_project_example/buildOptions/cssEncryptList');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const flags = require('../storage/empty_project_example/buildOptions/flags');
+
+describe('EncryptClasses', () => {
+
+    beforeEach(() => {
+        encryptList.cssIncludeList.length = 0;
+        encryptList.cssExcludeList.length = 0;
+        flags.flag.isJsCssProcess = false;
+    });
+
+    it('maps substring-colliding classes as whole identifiers', () => {
+        const js = `var t = "class='btn btn-primary'";`;
+        const css = `.btn { color: red; } .btn-primary { color: blue; }`;
+        const result = getEncryptedObject(js, css);
+
+        expect(result.css).to.not.contain('.btn ');
+        expect(result.css).to.not.contain('.btn-primary');
+
+        const cssClasses = result.css.match(/\.[A-Za-z_][\w-]*/g) || [];
+        expect(cssClasses).to.have.length(2);
+        expect(cssClasses[0]).to.not.equal(cssClasses[1]);
+
+        const jsValue = /class='([^']*)'/.exec(result.js)![1];
+        const jsTokens = jsValue.split(' ');
+        expect(jsTokens).to.have.length(2);
+        expect(jsTokens[0]).to.not.equal(jsTokens[1]);
+        expect(result.css).to.contain('.' + jsTokens[0] + ' ');
+        expect(result.css).to.contain('.' + jsTokens[1] + ' ');
+    });
+
+    it('recognizes class markers with both quote types', () => {
+        const js = `var a = class='foo bar'; var b = class="foo baz";`;
+        const css = `.foo {} .bar {} .baz {}`;
+        const result = getEncryptedObject(js, css);
+
+        expect(result.js).to.not.contain('foo bar');
+        expect(result.js).to.not.contain('foo baz');
+
+        // "foo" маппится в один и тот же псевдоним в обоих значениях
+        const first = /class='([^']*)'/.exec(result.js)![1].split(' ');
+        const second = /class="([^"]*)"/.exec(result.js)![1].split(' ');
+        expect(first[0]).to.equal(second[0]);
+    });
+
+    it('is deterministic across two calls', () => {
+        const js = `var t = "class='alpha beta'"; var d = "qsi-cls='gamma'";`;
+        const css = `.alpha {} .beta {} .gamma {}`;
+        const first = getEncryptedObject(js, css);
+        const second = getEncryptedObject(js, css);
+        expect(second).to.deep.equal(first);
+    });
+
+    it('parses qsi-cls conditional and alias syntax', () => {
+        const js = `var t = "qsi-cls='?on:active off plain cond:styled'";`;
+        const css = `.active {} .off {} .plain {} .styled {} .cond {}`;
+        const result = getEncryptedObject(js, css);
+
+        const value = /qsi-cls='([^']*)'/.exec(result.js)![1];
+        const tokens = value.split(' ');
+        expect(tokens).to.have.length(4);
+        // "?on:active" — синтаксис сохранён, оба класса заменены
+        expect(tokens[0]).to.match(/^\?[\w-]+:[\w-]+$/);
+        expect(tokens[0].split(':')[1]).to.not.equal('active');
+        expect(tokens[1]).to.not.equal('off');
+        expect(tokens[2]).to.not.equal('plain');
+        // "cond:styled" — маппится только первая часть (логика сохранена)
+        expect(tokens[3]).to.match(/^[\w-]+:styled$/);
+        expect(tokens[3].split(':')[0]).to.not.equal('cond');
+        // cond шифруется в CSS, styled — нет
+        expect(result.css).to.not.contain('.cond ');
+        expect(result.css).to.contain('.styled ');
+    });
+
+    it('does not encrypt excluded classes', () => {
+        encryptList.cssExcludeList.push('keep');
+        const js = `var t = "class='keep secret'";`;
+        const css = `.keep {} .secret {}`;
+        const result = getEncryptedObject(js, css);
+
+        expect(result.js).to.contain('keep');
+        expect(result.css).to.contain('.keep ');
+        expect(result.css).to.not.contain('.secret ');
+    });
+
+    it('does not mutate cssIncludeList', () => {
+        encryptList.cssIncludeList.push('preset');
+        const js = `var t = "class='extra'";`;
+        getEncryptedObject(js, '.preset {} .extra {}');
+        expect(encryptList.cssIncludeList).to.deep.equal(['preset']);
+    });
+
+    it('replaces whole string literals when isJsCssProcess is on', () => {
+        encryptList.cssIncludeList.push('btn');
+        flags.flag.isJsCssProcess = true;
+        const js = `var t = "btn"; var u = ".btn"; var v = "other";`;
+        const result = getEncryptedObject(js, '.btn {}');
+
+        const alias = /\.[A-Za-z_][\w-]*/.exec(result.css)![0].slice(1);
+        expect(result.js).to.contain(`"${alias}"`);
+        expect(result.js).to.contain(`".${alias}"`);
+        expect(result.js).to.not.contain('"btn"');
+        expect(result.js).to.contain('"other"');
+    });
+});
