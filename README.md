@@ -71,10 +71,37 @@ This section describes the available attributes and their usage.
 ### Conditional Rendering and Data Binding
 
 * `qsi-if="variableName or functionName"`: Shows the element if the value of `variableName` or the result of `functionName` is true.
-* `qsi-for="arrName"`: Iterates over the array `arrName`.
+* `qsi-for="arrName"`: Iterates over the array `arrName`. Works **only on custom elements** — see [qsi-for on plain elements](#qsi-for-on-plain-elements) below.
 * `qsi-bind` or `{{...}}`:  Binds the element's content to the specified field name. For example:  `<qsi-bind>fieldName</qsi-bind>` or `{{fieldName}}`.
 * `<txt-val>fieldName</txt-val>`: Binds the value of `fieldName` to an HTML text field.
 * `qsi-src="urlLink"`: Sets the `src` attribute of the element to the value of `urlLink`.
+
+#### qsi-for on plain elements
+
+`qsi-for` is supported **only on custom (app) elements** — components
+registered through the framework registrator (`<app-*>` / `<csm-*>` tags).
+On a plain element such as `<div qsi-for="items">` the cycle is silently
+ignored: no children are rendered, and no error or warning is logged.
+
+**Why:** the compiler (`detectForCycle` in
+`libs/elements/rootElements/rootUtils.ts`) checks `isAppElement` *before*
+reading the `for` attribute, so a non-custom element never reaches the cycle
+logic. The behavior is pinned by `test/rootUtilsFor.unit.test.ts` — it is a
+deliberate contract, not a bug.
+
+**What to do:** wrap the repeated content in a custom component and put
+`qsi-for` on it:
+
+```html
+<!-- silently ignored -->
+<div qsi-for="items">{{item.name}}</div>
+
+<!-- works -->
+<app-item qsi-for="items"></app-item>
+```
+
+Support for `qsi-for` on plain elements is a possible future extension, but
+it is not implemented (see epic `render-core-hardening`).
 
 ###  Other Attributes
 
