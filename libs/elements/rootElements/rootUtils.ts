@@ -1,4 +1,4 @@
-import {APP_RANDOM_STR, clsSeparator, emptyArr, isDevMode, txtValBuffer, txtValBufferLength} from "../../env/env";
+import {APP_RANDOM_STR, clsSeparator, isDevMode, txtValBuffer, txtValBufferLength} from "../../env/env";
 import {CONDITION} from "../../enums/CONDITION";
 import {E_DATA_MARKER} from "../../enums/E_DATA_MARKER";
 import {E_ROOT_TAG} from "../../enums/E_ROOT_TAG";
@@ -327,15 +327,20 @@ const getTxtValue = (): HTMLElement => {
 };
 
 const detectForCycle = (rootElement: RootElement, element: IAppElement): IAppElement[] => {
-    if (element.tagName === E_ROOT_TAG.TEXT_VALUE) return (emptyArr[0] = element) && emptyArr;
-    if (element.tagName === E_ROOT_TAG.QSI_BIND) return (emptyArr[0] = element) && emptyArr;
-    if (!rootElement.isAppElement(element)) return (emptyArr[0] = element) && emptyArr;
+    // Раньше здесь переиспользовался глобальный мутатор emptyArr из env.ts.
+    // Массив-результат потребляется handleInjections синхронно и нигде не
+    // сохраняется, поэтому перекрытий вызовов не было; локальный массив
+    // убирает неочевидную зависимость от глобального состояния (FINDINGS §4,
+    // таск rootutils-minor-fixes).
+    if (element.tagName === E_ROOT_TAG.TEXT_VALUE) return [element];
+    if (element.tagName === E_ROOT_TAG.QSI_BIND) return [element];
+    if (!rootElement.isAppElement(element)) return [element];
 
     const arrName = getAttr(element, E_DATA_MARKER.FOR);
-    if (!arrName) return (emptyArr[0] = element) && emptyArr;
+    if (!arrName) return [element];
 
     const arr = rootElement.ahe_cmt[arrName];
-    if (!arr) return (emptyArr[0] = element) && emptyArr;
+    if (!arr) return [element];
 
     const cycleParent = getTxtValue();
     const htmlParent = element.parentElement;
