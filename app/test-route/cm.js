@@ -251,7 +251,7 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, 
 
     registerOnTemplateOptions() {
         const newTemplate = `"${this.marker}": "${this.componentHtmlPath}",`;
-        const newTemplateDecorated = `    ${newTemplate}\n};`;
+        const newTemplateLine = `    ${newTemplate}\n`;
 
         fs.readFile(templateOptionsPath, (error, data) => {
             handleError(error);
@@ -260,7 +260,7 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, 
 
             if (jsFileStr.includes(newTemplate)) return;
 
-            jsFileStr = jsFileStr.replace("};", newTemplateDecorated);
+            jsFileStr = insertBeforeClosing(jsFileStr, "exports.htmlTemplates", "};", newTemplateLine);
 
             fs.writeFile(templateOptionsPath, jsFileStr, (error) => handleError(error));
 
@@ -285,7 +285,7 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, 
 
     registerOnModules() {
         const newTemplate = `getOption(${this.componentClassName}, "${this.tag}", "${this.marker}"),`;
-        const newTemplateDecorated = `    ${newTemplate}\n];`;
+        const newTemplateLine = `    ${newTemplate}\n`;
 
         fs.readFile(modulesPath, (error, data) => {
             handleError(error);
@@ -296,7 +296,7 @@ export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, 
 
             jsFileStr = this.modulesImportStringDecorated + jsFileStr;
 
-            jsFileStr = jsFileStr.replace("];", newTemplateDecorated);
+            jsFileStr = insertBeforeClosing(jsFileStr, "export const MODULES", "];", newTemplateLine);
 
             fs.writeFile(modulesPath, jsFileStr, (error) => handleError(error));
         });
@@ -352,6 +352,33 @@ function handleArguments() {
  */
 function handleError(error) {
     if (error) throw error;
+}
+
+/**
+ * Inserts a line before the first closing sequence that appears AFTER the anchor.
+ * Unlike `replace("};", ...)`, this does not depend on the first `};`/`];` in the
+ * file belonging to the target structure: other objects/arrays declared before the
+ * anchor are skipped.
+ *
+ * @param {string} fileStr - File content.
+ * @param {string} anchor - String that starts the target structure (e.g. "exports.htmlTemplates").
+ * @param {string} closing - Closing sequence of the target structure (e.g. "};").
+ * @param {string} line - Line to insert before the closing sequence.
+ * @returns {string} Updated file content.
+ * @throws {Error} If the anchor or the closing sequence is not found.
+ */
+function insertBeforeClosing(fileStr, anchor, closing, line) {
+    const anchorIndex = fileStr.indexOf(anchor);
+    if (anchorIndex === -1) {
+        throw new Error(`insertBeforeClosing: anchor "${anchor}" not found in the target file`);
+    }
+
+    const closingIndex = fileStr.indexOf(closing, anchorIndex);
+    if (closingIndex === -1) {
+        throw new Error(`insertBeforeClosing: closing "${closing}" not found after anchor "${anchor}"`);
+    }
+
+    return fileStr.slice(0, closingIndex) + line + fileStr.slice(closingIndex);
 }
 
 // Entry point: must run AFTER `class Maker` and all function declarations,
