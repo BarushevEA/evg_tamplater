@@ -46,7 +46,7 @@ tmp/
         {task-slug}/
           plan_v1.md                 # current plan (WHAT to do) — self-contained
           log.md                     # execution log (WHAT WAS DONE) — append-only
-          claude_review/             # optional: review_V{N}.md from review skills
+          task_review/               # optional: review_V{N}.md from review skills
 ```
 
 `tmp/` is gitignored. Never commit task files.

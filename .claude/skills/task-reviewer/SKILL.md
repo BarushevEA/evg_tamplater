@@ -2,11 +2,11 @@
 name: task-reviewer
 description: |
   Deep code review for completed tasks. Takes a task_name argument and reviews
-  the task's documentation, implementation code, test coverage, and regression risk
-  against the stage branch. Use this skill whenever the user says "task-reviewer",
-  "review task", "ревью задачи", "проверь задачу", or wants a quality gate check
-  on a completed task before merge. Also trigger when the user mentions reviewing
-  implementation plans or checking task quality.
+  the task's plan, execution log, implementation code, test coverage, and
+  regression risk against the base branch. Use this skill whenever the user says
+  "task-reviewer", "review task", "ревью задачи", "проверь задачу", "аудит задачи",
+  or wants a quality gate check on a completed task before merge. Also trigger
+  when the user mentions reviewing implementation plans or checking task quality.
 user-invocable: true
 ---
 
@@ -18,43 +18,62 @@ senior reviewer who cares deeply about code quality and stability.
 
 ## Input
 
-The user invokes: `/task-reviewer {task_name}`
+The user invokes: `/task-reviewer {task-slug}` (optionally with the epic name:
+`/task-reviewer {epic-name}/{task-slug}`).
 
-Where `{task_name}` corresponds to a task directory at `tmp/{task_name}/`.
+The task to review is ALWAYS given by the user as an argument — never pick a task
+yourself. Resolve the task folder at
+`tmp/epics/{epic-name}/tasks/{task-slug}/`; if the epic name was not provided,
+look it up in `tmp/active_tasks.md` (path resolution only, not task selection).
+
+If the task folder is not found, or its status in `active_tasks.md` is not `done`
+(the task was never executed), STOP and report this to the user instead of
+reviewing something else.
 
 ## Review Workflow
 
 ### Step 1: Gather Context
 
-1. Read `tmp/{task_name}/start_here.md` to understand the task
-2. Find the current plan version and read `implementation_plan_v{N}.md`
-3. Read `history/history_plan_v{N}.md` to understand what was actually done
-4. Note the acceptance criteria from the plan — you'll verify each one
+1. Read `tmp/active_tasks.md` to find the task's epic and current plan version
+2. Read `tmp/epics/{epic-name}/tasks/{task-slug}/plan_v{N}.md` (the CURRENT plan
+   version — goal, acceptance criteria, steps, verification)
+3. Read `tmp/epics/{epic-name}/tasks/{task-slug}/log.md` to understand what was
+   actually done (append-only execution log)
+4. Read `tmp/epics/{epic-name}/epic.md` for design decisions and API shape
+5. Note the acceptance criteria from the plan — you'll verify each one
 
 ### Step 2: Analyze the Code
 
-1. From the history log, identify all files that were created or modified
+1. From the log, identify all files that were created or modified
 2. Read each file carefully. For each file, evaluate:
    - **Correctness**: Does the code do what the plan says it should?
-   - **Edge cases**: Are boundary conditions handled? (null, undefined, empty arrays, negative numbers, etc.)
-   - **Type safety**: Proper TypeScript types, no unnecessary `any`, generics used correctly
-   - **Naming**: PascalCase classes, camelCase methods/vars, `I` prefix for interfaces, `$` suffix for observables
-   - **Style**: 2-space indent, JSDoc on public methods, fluent API patterns maintained
-   - **Resource cleanup**: Are subscriptions cleaned up? `destroy()` / `unsubscribe()` / `unsubscribeAll()` called where needed?
-   - **Performance**: `quickDeleteFromArray` over `deleteFromArray`, no unnecessary allocations in hot paths
-   - **Architecture fit**: Does the change respect the data flow? `Value -> Inbound Filters -> Observable -> Pipe -> Subscribers`
+   - **Edge cases**: Are boundary conditions handled? (null, undefined, empty
+     arrays, empty strings, missing files, etc.)
+   - **Type safety**: In `.ts` files — proper types, no unnecessary `any`
+   - **Naming & style**: Consistency with the surrounding codebase (naming,
+     comment language, indentation); no invented conventions
+   - **Side-effect hygiene**: Pure modules (e.g. `buildTemplateHandler/encryptClasses.js`)
+     must stay side-effect-free on `require`; build scripts with top-level side
+     effects (`cssHandler.js`, `tamplateHandler.js`) must gate behavior behind
+     build flags (`buildOptions/flags.js`)
+   - **Template vs apps**: Changes in `storage/empty_project_example/` are
+     template-level — check whether propagation to `app/*` is needed and whether
+     it is tracked as a separate task (per epic scope)
+   - **Performance**: No unnecessary allocations in render-core hot paths
+     (`libs/elements/`, `rootUtils.ts` delta updates)
 
 ### Step 3: Review Tests
 
-1. Find test files from the history log (pattern: `*.unit.test.ts`)
+1. Find test files from the log (pattern: `test/*.unit.test.ts`)
 2. Read each test file and evaluate:
    - **Coverage of acceptance criteria**: Is every criterion from the plan tested?
    - **Positive cases**: Happy path tested?
    - **Negative cases**: Error conditions, invalid inputs?
    - **Edge cases**: Boundary values, empty collections, type coercion?
-   - **Test isolation**: Each test is independent, no shared mutable state leaking between tests?
-   - **Decorator pattern**: Uses `@suite` / `@test` from `@testdeck/mocha`?
-   - **Assertions**: Uses Chai `expect` style?
+   - **Test isolation**: Each test is independent; shared mutable state (e.g.
+     module-level lists like `cssIncludeList`) is reset in `beforeEach`?
+   - **Framework pattern**: Plain mocha `describe`/`it` (NOT `@testdeck/mocha`
+     decorators) with Chai `expect` assertions?
 
 ### Step 4: Determine Base Branch
 
@@ -76,33 +95,32 @@ Compare against the base branch determined in Step 4:
 1. Run `git diff {base_branch}..HEAD -- <changed-files>` for each modified source file (not test files)
 2. For each diff, assess:
    - **Breaking changes**: Does this change any public API signatures?
-   - **Behavioral changes**: Could existing subscribers receive different values?
-   - **Side effects**: Are there new side effects in existing methods?
-   - **Dependency impact**: If a core file (Observable.ts, Pipe.ts, FilterCollection.ts) was modified, trace the impact to dependent code
-3. Run `npm test` and capture the full output — include the exact number of passing/failing tests in the review
+   - **Behavioral changes**: Could existing apps/components receive different output?
+   - **Side effects**: Are there new side effects in existing methods or at module level?
+   - **Dependency impact**: If a core file (`libs/elements/rootElements/*`,
+     `libs/Observables/*`, `buildTemplateHandler/*`) was modified, trace the
+     impact to dependent code (apps, custom elements, other handlers)
+3. Run the affected test suite and capture the exact passing/failing counts:
+   ```bash
+   export PATH="/Users/Yevhen.Barushev/Library/Application Support/JetBrains/WebStorm2026.3/node/versions/24.19.0/bin:$PATH"
+   npx mocha test/<Suite>.unit.test.ts
+   npx tsc --noEmit -p tsconfig.json
+   ```
+   (If `node` is not at that path, search under
+   `~/Library/Application Support/JetBrains/WebStorm*/node/versions/*/bin`.)
 
-### Step 6: Run Benchmarks
-
-Run `npm run benchmark` to verify performance hasn't degraded. In the review, include:
-- Whether benchmarks ran successfully
-- Key metrics (ops/sec for relevant operations)
-- Any notable performance changes compared to baseline expectations
-
-If the task touches performance-critical code (Observable.ts, Pipe.ts, FilterCollection.ts),
-also run `npm run benchmark:comparison` to compare against RxJS and verify the library
-maintains its performance advantage.
-
-### Step 7: Documentation Check
+### Step 6: Documentation Check
 
 1. Does the implementation match what the plan describes?
-2. Are there deviations logged in the history?
-3. If public API was added/changed — is it documented in JSDoc?
+2. Are there deviations logged in `log.md`?
+3. If public API was added/changed — is it documented (comments/JSDoc)?
 
 ## Review Output
 
-Create the review file at `tmp/{task_name}/claude_review/review_V{N}.md`.
+Create the review file at
+`tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`.
 
-Determine the version number by checking if the `claude_review/` directory already exists
+Determine the version number by checking if the `task_review/` directory already exists
 and contains previous review files. If `review_V1.md` exists, create `review_V2.md`, etc.
 If the directory doesn't exist, create it and start with `review_V1.md`.
 
@@ -111,7 +129,7 @@ If the directory doesn't exist, create it and start with `review_V1.md`.
 ```markdown
 # Code Review: {Task Name}
 
-**Reviewer:** Claude (automated)
+**Reviewer:** {agent} (automated)
 **Date:** {YYYY-MM-DD}
 **Plan version reviewed:** v{N}
 **Branch:** {current branch}
@@ -195,22 +213,8 @@ If the directory doesn't exist, create it and start with `review_V1.md`.
 ## Test Run Output
 
 ```
-{exact npm test output: N passing, N failing, execution time}
+{exact test run output: N passing, N failing, execution time; tsc exit code}
 ```
-
----
-
-## Benchmark Results
-
-**`npm run benchmark`:** {Passed / Failed}
-
-| Operation | ops/sec | Notes |
-|-----------|---------|-------|
-| {relevant operation} | {N} | {comparison to expected baseline if available} |
-
-{If benchmark:comparison was run, include the comparison table here}
-
-**Performance regression detected:** {Yes (describe) / No}
 
 ---
 
@@ -235,6 +239,7 @@ maintenance headaches. A "minor" issue is style, naming, or documentation.
 - **Read-only**: You review code, you don't fix it. If you find problems, document them clearly
   so another agent can fix them. Be specific about file paths, line numbers, and what needs to change.
 - **Be thorough**: Read every changed file completely. Don't skim. Check every acceptance criterion.
-  Run the tests. Compare with the stage branch. This is the last quality gate before merge.
+  Run the affected test suite and `tsc --noEmit`. Compare with the base branch. This is the
+  last quality gate before merge.
 - **Be fair**: Acknowledge what was done well. Not every review is a rejection — if the code is
   solid, say so and approve it.
