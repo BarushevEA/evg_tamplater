@@ -1,4 +1,4 @@
-import {APP_RANDOM_STR, clsSeparator, emptyArr, txtValBuffer, txtValBufferLength} from "../../env/env";
+import {APP_RANDOM_STR, clsSeparator, emptyArr, isDevMode, txtValBuffer, txtValBufferLength} from "../../env/env";
 import {CONDITION} from "../../enums/CONDITION";
 import {E_DATA_MARKER} from "../../enums/E_DATA_MARKER";
 import {E_ROOT_TAG} from "../../enums/E_ROOT_TAG";
@@ -122,6 +122,25 @@ export const getAttrName = (marker: E_DATA_MARKER): string => {
     return `qsi-${marker}`;
 };
 
+const KNOWN_QSI_ATTRS: Set<string> = new Set(
+    Object.values(E_DATA_MARKER).map(marker => getAttrName(marker))
+);
+
+const warnUnknownQsiAttrs = (element: Element): void => {
+    if (!isDevMode) return;
+
+    const attributes = element.attributes;
+    for (let i = 0; i < attributes.length; i++) {
+        const name = attributes[i].name;
+        if (!name.startsWith("qsi-") || KNOWN_QSI_ATTRS.has(name)) continue;
+
+        console.warn(
+            `[qusi] Unknown attribute "${name}" on <${element.tagName.toLowerCase()}> — ignored. ` +
+            `Known qsi-* attributes: ${Array.from(KNOWN_QSI_ATTRS).join(", ")}`
+        );
+    }
+};
+
 export const getAttr = (element: HTMLElement | Element, marker: E_DATA_MARKER): string => {
     if (!element) return "";
     return element.getAttribute(getAttrName(marker))
@@ -151,6 +170,8 @@ export const detectInjectedData = (rootElement: RootElement): void => {
 
 const handleInjections = (rootElement: RootElement, children: IAppElement[]) => {
     if (!children.length) return;
+
+    for (let i = 0; i < children.length; i++) warnUnknownQsiAttrs(children[i]);
 
     let actions = "[";
 

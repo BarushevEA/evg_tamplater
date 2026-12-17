@@ -135,6 +135,62 @@ The `qsi-cls` attribute allows dynamic class manipulation based on conditions.
 #### CSS Encryption Note
 If using CSS encryption, ensure that `className` is not equal to `conditionName`.
 
+### Unknown qsi-* Attributes (Dev Diagnostics)
+
+The framework recognizes a fixed set of `qsi-*` attributes (see `E_DATA_MARKER`).
+A typo such as `qsi-source` instead of `qsi-src` is silently ignored at runtime —
+the attribute is simply not compiled, which makes such bugs hard to debug.
+
+To catch these mistakes, in **dev mode** the compiler logs a `console.warn` for
+every `qsi-*` attribute that is not in the known set:
+
+```
+[qusi] Unknown attribute "qsi-source" on <img> — ignored. Known qsi-* attributes: qsi-i, qsi-src, qsi-inject_to, qsi-channel, qsi-click, qsi-change, qsi-keydown, qsi-keyup, qsi-dblclick, qsi-scroll, qsi-wheel, qsi-mouseleave, qsi-mouseenter, qsi-mouseup, qsi-mousedown, qsi-mousemove, qsi-handle, qsi-if, qsi-cls, qsi-for
+```
+
+The element is still compiled normally — the warning does not interrupt rendering.
+
+**This is a runtime check, not a build-time one.** The warning is emitted in the
+browser console when the component renders — the template attributes are scanned
+during `detectInjectedData` / `changeForOf`. The build pipeline (webpack,
+`tamplateHandler.js`) does not validate `qsi-*` attributes: a typo passes the
+build silently and only shows up at runtime.
+
+#### How dev mode is determined
+
+**Dev mode is off by default.** The `build:<app>` scripts pass
+`--mode=production` explicitly, and webpack's own default mode is `production`
+as well, so a regular build never includes diagnostics. To enable them, build
+explicitly with `--mode=development`.
+
+Dev mode is controlled by `isDevMode` (`libs/env/env.ts`):
+
+```ts
+export const isDevMode = process.env.NODE_ENV !== "production";
+```
+
+webpack 5 replaces `process.env.NODE_ENV` with a literal based on the build mode
+(DefinePlugin), so:
+
+* **Production build** (`webpack --mode=production`, the default for `build:<app>`
+  scripts): the check becomes `"production" !== "production"` — dead code that the
+  minifier strips out. The production bundle contains no diagnostics and pays no
+  runtime cost.
+* **Development build** (`webpack --mode=development` or any mode other than
+  `production`): diagnostics are active.
+* **Tests** (mocha/ts-node): `NODE_ENV` is not set, so diagnostics are active.
+
+#### Differences from production mode
+
+| | Dev mode | Production mode |
+|---|---|---|
+| Unknown `qsi-*` attribute | `console.warn` with the attribute name and the known list | silently ignored |
+| Bundle size | diagnostics code included | diagnostics stripped by the minifier |
+| Rendering behavior | identical | identical |
+
+Note: the library is always consumed through webpack (ts-loader in applications),
+so the bare `process` reference is safe in every supported build path.
+
 ---
 ## Routing Functionality
 
