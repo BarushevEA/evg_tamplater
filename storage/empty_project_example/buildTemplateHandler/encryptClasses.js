@@ -33,7 +33,7 @@ function createAliasFactory() {
 
 // Маркеры атрибутов: обе кавычки; (?<![\w-]) не даёт сматчить qsi-class и т.п.
 const CLASS_ATTR_RE = /(?<![\w-])class\s*=\s*(['"])([\s\S]*?)\1/g;
-const QSI_CLS_ATTR_RE = /qsi-cls\s*=\s*(['"])([\s\S]*?)\1/g;
+const QSI_CLS_ATTR_RE = /(?<![\w-])qsi-cls\s*=\s*(['"])([\s\S]*?)\1/g;
 // Идентификатор после точки в CSS-селекторе.
 const CSS_SELECTOR_RE = /\.([A-Za-z_][\w-]*)/g;
 // Целый строковый литерал в бандле: "cls" или ".cls".

@@ -59,24 +59,34 @@ describe('EncryptClasses', () => {
     });
 
     it('parses qsi-cls conditional and alias syntax', () => {
-        const js = `var t = "qsi-cls='?on:active off plain cond:styled'";`;
-        const css = `.active {} .off {} .plain {} .styled {} .cond {}`;
+        // Документированный синтаксис (README): "condition?class1:class2" и "class1:condition"
+        const js = `var t = "qsi-cls='on?active:visible off plain styled:cond'";`;
+        const css = `.active {} .visible {} .off {} .plain {} .styled {} .cond {}`;
         const result = getEncryptedObject(js, css);
 
         const value = /qsi-cls='([^']*)'/.exec(result.js)![1];
         const tokens = value.split(' ');
         expect(tokens).to.have.length(4);
-        // "?on:active" — синтаксис сохранён, оба класса заменены
-        expect(tokens[0]).to.match(/^\?[\w-]+:[\w-]+$/);
-        expect(tokens[0].split(':')[1]).to.not.equal('active');
+        // "on?active:visible" — условие "on" сохранено, оба класса заменены
+        expect(tokens[0]).to.match(/^on\?[\w-]+:[\w-]+$/);
         expect(tokens[1]).to.not.equal('off');
         expect(tokens[2]).to.not.equal('plain');
-        // "cond:styled" — маппится только первая часть (логика сохранена)
-        expect(tokens[3]).to.match(/^[\w-]+:styled$/);
-        expect(tokens[3].split(':')[0]).to.not.equal('cond');
-        // cond шифруется в CSS, styled — нет
-        expect(result.css).to.not.contain('.cond ');
-        expect(result.css).to.contain('.styled ');
+        // "styled:cond" — маппится только класс (первая часть), условие сохранено
+        expect(tokens[3]).to.match(/^[\w-]+:cond$/);
+        expect(tokens[3].split(':')[0]).to.not.equal('styled');
+        // В CSS шифруются классы, условия — нет
+        expect(result.css).to.not.contain('.active ');
+        expect(result.css).to.not.contain('.styled ');
+        expect(result.css).to.contain('.cond ');
+    });
+
+    it('does not treat qsi-class as a class marker', () => {
+        const js = `var t = qsi-class='foo'; var u = class='bar';`;
+        const css = `.foo {} .bar {}`;
+        const result = getEncryptedObject(js, css);
+
+        expect(result.js).to.contain('foo');
+        expect(result.js).to.not.contain('bar');
     });
 
     it('does not encrypt excluded classes', () => {
