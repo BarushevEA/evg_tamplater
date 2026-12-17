@@ -10,6 +10,7 @@ audit step:
 
 ```
 planned → in-progress (task-planner: resume from plan_v{N}.md + log.md)
+        → implemented (code changes per plan steps, log.md updated)
         → verified    (all acceptance criteria checked, tests + tsc pass)
         → audit       (task-reviewer via subagent — MANDATORY, see §4)
         → done        (verdict APPROVED)
