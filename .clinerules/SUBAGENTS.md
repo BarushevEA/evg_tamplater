@@ -2,6 +2,14 @@
 
 When a task requires reading many files, investigating unfamiliar modules, auditing tests, or executing isolated refactoring subtasks across multiple directories, act as an orchestrator and delegate self-contained subtasks to child CLI agents instead of bloating your own context window.
 
+**Memory note:** the Cline client is a long-lived Node process that accumulates
+the whole session history — including raw tool output — in its heap. On long
+sessions it has been observed to balloon to tens of gigabytes of RAM. Keeping
+bulky output (build logs, large diffs, full file dumps) inside subagents is not
+only context hygiene but also client-memory hygiene. Prefer short sessions
+(one chat = one task), pipe long command output through `head`/`tail`/`grep`,
+and read only the needed line ranges of large files.
+
 ### MANDATORY DELEGATION — these two rules are NOT judgment calls
 
 Apply them mechanically, before any other decision:
