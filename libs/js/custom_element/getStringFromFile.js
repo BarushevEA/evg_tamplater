@@ -3,6 +3,7 @@ const {readFileSync} = require("node:fs");
 exports.getStringFromFile = (filePath) => {
     const body = readFileSync(filePath);
     let bodyStr = body.toString();
+    bodyStr = bodyStr.replaceAll("'", "&#39;");
     bodyStr = bodyStr.replaceAll('"', "'");
     bodyStr = bodyStr.replaceAll("\r", "");
     bodyStr = bodyStr.replaceAll("\n", "");

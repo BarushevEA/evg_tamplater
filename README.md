@@ -284,6 +284,19 @@ webpack 5 replaces `process.env.NODE_ENV` with a literal based on the build mode
 Note: the library is always consumed through webpack (ts-loader in applications),
 so the bare `process` reference is safe in every supported build path.
 
+### Quotes and Apostrophes in Templates
+
+HTML templates are minified at build time (`getStringFromFile.js` in
+`libs/js/custom_element/`) and injected into the JS bundle as string literals.
+During minification, apostrophes (`'`) in the template are escaped to `&#39;`
+and double quotes (`"`) are converted to single quotes, so attribute values
+like `title="L'Oréal"` survive the build and render correctly.
+
+Still, for **dynamic data** that may contain quotes or apostrophes (user input,
+API responses), prefer binding through `qsi-bind` or `textContent` rather than
+writing values into static template attributes — bound values are inserted at
+runtime and are never affected by template minification.
+
 ---
 ## Routing Functionality
 
