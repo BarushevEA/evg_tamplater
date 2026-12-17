@@ -86,6 +86,13 @@ function replaceAttrValue(match, quote, value, mapper) {
     return match.slice(0, match.length - tail.length) + quote + mapped + quote;
 }
 
+// Списки классов (buildOptions/cssEncryptList.js):
+// - cssIncludeList — пресет классов, которые ВСЕГДА шифруются, даже если
+//   маркеров class/qsi-cls с ними нет в бандле (например, классы, которые
+//   добавляются динамически из стороннего кода).
+// - cssExcludeList — классы, которые НИКОГДА не шифруются: сторонние
+//   (bootstrap и т.п.), глобальные утилитарные классы, классы-маркеры.
+//   Приоритет у exclude: имя из exclude не шифруется, даже если есть в include.
 function getEncryptedObject(jsFileStr, cssFileStr) {
     // Работаем с копией: cssIncludeList не мутируется in place.
     const classes = Array.isArray(encrypt.cssIncludeList) ? [...encrypt.cssIncludeList] : [];
@@ -148,6 +155,9 @@ function getEncryptedObject(jsFileStr, cssFileStr) {
     return {
         js: jsFileStr,
         css: cssFileStr,
+        // Plain object (старое имя → псевдоним) для артефакта
+        // builds/<app>/css-classes-map.json — только зашифрованные классы.
+        map: Object.fromEntries(map),
     };
 }
 

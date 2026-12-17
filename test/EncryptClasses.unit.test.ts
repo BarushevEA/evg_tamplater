@@ -98,6 +98,28 @@ describe('EncryptClasses', () => {
         expect(result.js).to.contain('keep');
         expect(result.css).to.contain('.keep ');
         expect(result.css).to.not.contain('.secret ');
+        // Исключённые классы не попадают в артефакт маппинга
+        expect(result.map).to.not.have.property('keep');
+        expect(result.map).to.have.property('secret');
+    });
+
+    it('returns a map with every encrypted class (original name -> alias)', () => {
+        encryptList.cssIncludeList.push('preset');
+        const js = `var t = "class='btn btn-primary'"; var d = "qsi-cls='on?active:visible'";`;
+        const css = `.btn {} .btn-primary {} .active {} .visible {} .preset {}`;
+        const result = getEncryptedObject(js, css);
+
+        // Ключи — исходные имена всех зашифрованных классов (включая include-пресет)
+        expect(Object.keys(result.map).sort()).to.deep.equal(
+            ['active', 'btn', 'btn-primary', 'preset', 'visible']);
+        // Значения — псевдонимы, совпадающие с тем, что реально в CSS
+        Object.entries(result.map).forEach(([cls, alias]) => {
+            expect(alias).to.be.a('string').and.to.not.equal(cls);
+            expect(result.css).to.contain('.' + alias);
+            expect(result.css).to.not.contain('.' + cls + ' ');
+        });
+        // Артефакт сериализуется в JSON без потерь
+        expect(JSON.parse(JSON.stringify(result.map))).to.deep.equal(result.map);
     });
 
     it('does not mutate cssIncludeList', () => {

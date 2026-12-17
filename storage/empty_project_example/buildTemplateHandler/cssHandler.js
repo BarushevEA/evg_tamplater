@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 const env = require('./utils');
 const sass = require('sass');
 const options = require('../buildOptions/templateOptions');
@@ -33,6 +34,12 @@ function handleCssStr(cssFileStr) {
             const encryptedObj = getEncryptedObject(jsFileStr, cssFileStr);
             jsFileStr = encryptedObj.js;
             cssFileStr = encryptedObj.css;
+
+            // Артефакт маппинга классов рядом с бандлом: builds/<app>/css-classes-map.json
+            const mapPath = path.join(env.getBuildDirPath(), "css-classes-map.json");
+            fs.writeFileSync(mapPath, JSON.stringify(encryptedObj.map, null, 2));
+            console.log("==> CSS CLASSES MAP WRITTEN", mapPath);
+
             console.log("==> CSS ENCRYPTION FINISH", `${Date.now() - startTime} ms.`);
         }
 
