@@ -78,17 +78,18 @@ async function handleCommand() {
         }
 
         console.log("PROJECT NAME:", newProjectName);
+
+        await createProject();
     } catch (error) {
         console.log("ERROR:", error);
     } finally {
         askQuestionClose();
-        createProject();
     }
 }
 
 handleCommand();
 
-function createProject() {
+async function createProject() {
     /**
      * The destination path for the project.
      *
@@ -136,7 +137,7 @@ function createProject() {
      */
     const settingsProjectPath = path.join(destinationProjectPath, "src", "settings", "info.ts");
 
-    handleArguments();
+    await handleArguments();
 
     /**
      * Handles the arguments for creating a new project.
@@ -148,7 +149,7 @@ function createProject() {
      *
      * @return {void} This method does not return anything.
      */
-    function handleArguments() {
+    async function handleArguments() {
         let isProcessing = false;
         switch (cmdCommand) {
             case COMMAND.CREATE_PROJECT:
@@ -165,9 +166,9 @@ function createProject() {
 
         cpSync(emptyProjectPath, destinationProjectPath, {recursive: true});
 
-        handleBuildOptions();
-        handlePackageJson();
-        handleProjectSettings();
+        await handleBuildOptions();
+        await handlePackageJson();
+        await handleProjectSettings();
 
         console.log("FINISH");
     }
@@ -179,15 +180,13 @@ function createProject() {
      *
      * @returns {void}
      */
-    function handleBuildOptions() {
-        fs.readFile(buildOptionsProjectPath, (error, data) => {
-            handleError(error);
+    async function handleBuildOptions() {
+        let data = await fs.promises.readFile(buildOptionsProjectPath);
 
-            let jsFileStr = data.toString();
-            jsFileStr = jsFileStr.replaceAll(emptyProjectName, newProjectName);
+        let jsFileStr = data.toString();
+        jsFileStr = jsFileStr.replaceAll(emptyProjectName, newProjectName);
 
-            fs.writeFile(buildOptionsProjectPath, jsFileStr, (error) => handleError(error));
-        });
+        await fs.promises.writeFile(buildOptionsProjectPath, jsFileStr);
     }
 
     /**
@@ -197,15 +196,13 @@ function createProject() {
      *
      * @returns {void}
      */
-    function handlePackageJson() {
-        fs.readFile(packageJsonProjectPath, (error, data) => {
-            handleError(error);
+    async function handlePackageJson() {
+        let data = await fs.promises.readFile(packageJsonProjectPath);
 
-            let jsFileStr = data.toString();
-            jsFileStr = jsFileStr.replaceAll(emptyProjectName, newProjectName);
+        let jsFileStr = data.toString();
+        jsFileStr = jsFileStr.replaceAll(emptyProjectName, newProjectName);
 
-            fs.writeFile(packageJsonProjectPath, jsFileStr, (error) => handleError(error));
-        });
+        await fs.promises.writeFile(packageJsonProjectPath, jsFileStr);
     }
 
     /**
@@ -216,24 +213,13 @@ function createProject() {
      *
      * @returns {void}
      */
-    function handleProjectSettings() {
-        fs.readFile(settingsProjectPath, (error, data) => {
-            handleError(error);
+    async function handleProjectSettings() {
+        let data = await fs.promises.readFile(settingsProjectPath);
 
-            let jsFileStr = data.toString();
-            jsFileStr = jsFileStr.replaceAll(emptyProjectName, newProjectName);
+        let jsFileStr = data.toString();
+        jsFileStr = jsFileStr.replaceAll(emptyProjectName, newProjectName);
 
-            fs.writeFile(settingsProjectPath, jsFileStr, (error) => handleError(error));
-        });
-    }
-
-    /**
-     * Handles the given error.
-     * @param {Error} error - The error to handle.
-     * @throws {Error} - If the error parameter is truthy.
-     */
-    function handleError(error) {
-        if (error) throw error;
+        await fs.promises.writeFile(settingsProjectPath, jsFileStr);
     }
 
     if (cmdCommand === COMMAND.CREATE_PROJECT) {
