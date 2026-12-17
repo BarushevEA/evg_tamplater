@@ -52,9 +52,35 @@ Run a single sequential subagent at a time (local GPU processes one request queu
 cline -y "[SUBAGENT] <Clear, self-contained goal with exact file paths>. Write a concise, factual summary (max 40 lines, file paths + line numbers + conclusions, no fluff) to /tmp/subagent_result.md and exit."
 ```
 
+### Long-Running Subagents: Background Execution (nohup + poll)
+
+The shell tool kills commands after a ~30s timeout, but a subagent that runs
+builds/tests almost always needs longer. Do NOT retry the foreground command
+repeatedly — launch it in the background and poll for the result file:
+
+```bash
+# 1. Launch in background (single command, output to a log file)
+rm -f /tmp/subagent_result.md
+nohup cline -y "[SUBAGENT] ..." > /tmp/subagent_run.log 2>&1 &
+
+# 2. Poll: wait, then check for the result file (repeat as needed)
+sleep 25; ls -la /tmp/subagent_result.md 2>/dev/null; tail -5 /tmp/subagent_run.log
+
+# 3. On success: read /tmp/subagent_result.md, then clean up
+rm -f /tmp/subagent_result.md /tmp/subagent_run.log
+```
+
+Notes:
+- The 30s timeout is a shell-tool limit, not a subagent failure — never treat
+  it as an error in the task itself.
+- `/tmp/subagent_run.log` is for troubleshooting only (the subagent's own
+  reasoning stream); the authoritative output is `/tmp/subagent_result.md`.
+- Background execution does NOT change the one-at-a-time rule below.
+
 ### Mandatory Workflow
 1. Formulate a self-contained prompt with all necessary paths and constraints.
-2. Execute the `cline -y` command and wait for completion.
+2. Execute the `cline -y` command and wait for completion (use the background
+   nohup + poll pattern above whenever the subagent may exceed ~30s).
 3. Read `/tmp/subagent_result.md` to get the distilled findings.
 4. Remove `/tmp/subagent_result.md` after reading (or overwrite it on the next delegation).
 5. Never run multiple `cline -y` commands in parallel (`&`), as they share the same local Ollama GPU and will contend for memory.
