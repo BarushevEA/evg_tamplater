@@ -225,8 +225,42 @@ element itself:
 <div class="brand_tab" qsi-cls="isActive?brand_tab_active:">{{brandName}}</div>
 ```
 
-#### CSS Encryption Note
-If using CSS encryption, ensure that `className` is not equal to `conditionName`.
+#### CSS Encryption
+
+CSS encryption (class-name obfuscation) is controlled by two flags in
+`buildOptions/flags.js`:
+
+* **`isCssEncrypt`** (default `false`) — enables encryption of CSS class names.
+* **`isJsCssProcess`** (default `true`) — enables replacement of class-name
+  literals in the JS bundle, but only in explicit class contexts
+  (`className =`, `classList.add/remove/toggle/contains`,
+  `setAttribute("class", …)`); both quote styles are supported.
+
+The class lists are configured in `buildOptions/cssEncryptList.js`:
+
+* **`cssIncludeList`** — preset classes that are ALWAYS encrypted, even if no
+  `class`/`qsi-cls` marker with them exists in the bundle (e.g. classes added
+  dynamically by third-party code).
+* **`cssExcludeList`** — classes that are NEVER encrypted: third-party
+  (bootstrap etc.), global utility classes, marker classes.
+  **Exclude wins:** a name from `cssExcludeList` is not encrypted even if it
+  is also present in `cssIncludeList`.
+* **`jsProcessExcludeList`** — words that are never replaced in the
+  `isJsCssProcess` branch, even when they appear in an explicit class context.
+
+When encryption is on, the build also writes `builds/<app>/css-classes-map.json`
+— a plain `original name → alias` mapping of every encrypted class.
+
+**Warnings:**
+
+1. **Dynamic class names are not supported.** Class names built at runtime
+   (concatenation, variables, template strings) are NOT encrypted — the
+   replacement works on static literals only.
+2. **`cssIncludeList` can affect every similar name in the project.** A preset
+   class is encrypted wherever it appears, so be careful with the exclusion
+   lists before enabling encryption.
+3. If using CSS encryption, ensure that `className` is not equal to
+   `conditionName`.
 
 ### Unknown qsi-* Attributes (Dev Diagnostics)
 
