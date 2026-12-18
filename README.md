@@ -14,6 +14,40 @@ This document describes a lightweight web application framework inspired by Angu
 
 The following sections of this document detail all aspects of working with the framework: creating projects and components, using attributes, configuring routing, and managing custom components.
 
+## Environment Requirements
+
+### Node.js and npm
+
+All tooling in this repository (`pm.js`, `cm.js`, builds, tests) runs on Node.js.
+The project is developed and verified against **Node.js v24.x** (npm ships with it).
+
+### macOS: using the node bundled with WebStorm
+
+On macOS, `node`/`npm` may not be present in the system `PATH`. If that is the case,
+you can use the Node.js runtime that JetBrains IDEs (WebStorm) keep in their cache:
+
+```
+~/Library/Application Support/JetBrains/WebStorm<version>/node/versions/<node-version>/bin
+```
+
+Add it to your `PATH` before running any `node`, `npm`, or `npx` command:
+
+```sh
+export PATH="$HOME/Library/Application Support/JetBrains/WebStorm2026.3/node/versions/24.19.0/bin:$PATH"
+```
+
+### Finding the path after a WebStorm update
+
+The version directory changes whenever WebStorm (or its bundled Node.js) is updated.
+If the exact path above is not found, locate the `bin` directory with a glob search:
+
+```sh
+ls -d ~/Library/Application\ Support/JetBrains/WebStorm*/node/versions/*/bin
+```
+
+Use the path that matches the installed Node.js version (e.g. `v24.x`) and export it
+into `PATH` as shown above.
+
 ## Project Instructions
 
 ### Creating Projects and Components
