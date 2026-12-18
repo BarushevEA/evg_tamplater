@@ -365,6 +365,19 @@ API responses), prefer binding through `qsi-bind` or `textContent` rather than
 writing values into static template attributes — bound values are inserted at
 runtime and are never affected by template minification.
 
+### Reactivity: Observable (evg_observable)
+
+State in services is held in `Observable` from the [`evg_observable`](https://www.npmjs.com/package/evg_observable)
+npm package. Two behaviors are worth knowing:
+
+* **No replay of the current value.** `subscribe()` delivers only *future*
+  `next()` calls — a new subscriber does not receive the value that was set
+  before it subscribed. To read the current state, use `getValue()`; this is
+  the standard pattern in the framework's own code (`libs/` and the demo apps).
+* **Replay is out of scope for this framework.** If a replaying observable
+  (similar to RxJS `BehaviorSubject`) is ever needed, it belongs to the
+  `evg_observable` package (a separate repository), not to this framework.
+
 ---
 ## Routing Functionality
 
