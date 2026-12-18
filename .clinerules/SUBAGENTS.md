@@ -53,6 +53,110 @@ Subagent contract (include in the prompt):
 
 When the task is judgment-heavy end-to-end (architectural decisions, ambiguous variants, acceptance criteria that require first-hand evidence), execute directly — delegation would mean outsourcing the decisions themselves. This carve-out yields to the hard default above: if the task also hits those thresholds, delegate the mechanical parts and keep the judgment calls yourself.
 
+### Plan Before Delegation
+
+Before delegating a multi-step task to subagents, prepare the full set of
+subagent prompts in the main conversation flow. Each prompt must be:
+- **self-contained** — the subagent has no memory of previous invocations;
+- **scoped to ONE logical step** (per Task Granularity);
+- **structured with standard blocks** (per Prompt Structure: TASK, CONTEXT,
+  INSTRUCTIONS, CONSTRAINTS, OUTPUT).
+
+The main agent:
+1. Decomposes the task into logical steps.
+2. Writes a separate prompt for each step.
+3. Sends them one at a time, verifying each result before launching the next.
+
+Do NOT use `task-planner` for this — task-planner creates epics (high-level
+task tracking), not subagent prompts. Subagent prompts are prepared manually
+in the main flow.
+
+**Exception:** For complex multi-step tasks that benefit from automated planning,
+invoke the `subagent-orchestrator` skill instead. It uses a planner subagent to
+create the execution plan and overrides the manual preparation described above.
+All other rules (Task Granularity, Prompt Structure, How to Execute) still apply.
+
+### Task Granularity: One Step Per Subagent Invocation
+
+A single subagent prompt must NOT bundle many sequential steps. The larger the
+prompt, the higher the risk that the subagent:
+- exceeds the execution window and times out;
+- loses track and loops on a single step;
+- produces a bulky, hard-to-verify result.
+
+**Rule:** decompose a multi-step task into one subagent invocation per logical
+step (or a small, tightly-coupled group that must succeed or fail together).
+The main agent orchestrates the sequence and verifies each step before
+launching the next:
+
+1. Launch subagent for step N → read `/tmp/subagent_result.md` → verify.
+2. Only if step N succeeded, launch subagent for step N+1.
+3. Repeat until all steps are done.
+
+Each invocation stays self-contained: exact file paths, the approved plan for
+THAT step only, constraints, and the summary contract (max 40 lines).
+
+**Recovery:** if a subagent times out or loops, do NOT retry the same prompt.
+Reduce the scope — split the failing step into smaller sub-steps and re-run.
+Never re-run the whole batch; only the failed step.
+
+**Anti-pattern:** bundling multiple sequential steps into a single subagent
+prompt, regardless of the task type. This is what causes timeouts and looping.
+
+### Prompt Structure: Standard Blocks
+
+Every subagent prompt must be composed of clearly separated blocks. An
+unstructured prompt makes it ambiguous what to send and how to send it.
+Use this template:
+
+    [SUBAGENT]
+    TASK: <one-sentence goal with exact file paths>
+
+    CONTEXT: <current state, relevant info the subagent needs before starting>
+
+    INSTRUCTIONS: <the specific step to execute — ONE logical step per
+    invocation, per the Task Granularity rule>
+
+    CONSTRAINTS:
+    - <what the subagent must NOT do>
+    - <boundaries: no commits, no scope decisions, no touching certain dirs>
+
+    OUTPUT: <summary format, max lines, destination file>
+
+Block descriptions:
+- **TASK** — what the subagent must accomplish. Exact file paths. One sentence.
+- **CONTEXT** — current state of files/code: line counts, test status,
+  dependencies, anything the subagent needs to know before starting.
+- **INSTRUCTIONS** — the specific work to do. Per Task Granularity, this is
+  ONE logical step, not a multi-step plan. See example below.
+- **CONSTRAINTS** — explicit boundaries: what NOT to do (no commits, no scope
+  decisions, no touching certain directories).
+- **OUTPUT** — the summary contract: format, max lines, where to write the
+  result (`/tmp/subagent_result.md`).
+
+**INSTRUCTIONS block — example:**
+
+Wrong (anti-pattern — bundles multiple steps into one invocation):
+
+    INSTRUCTIONS:
+    STEP 1 — add validation to file A
+    STEP 2 — add guard to file B
+    STEP 3 — replace regex in file C
+    STEP 4 — add test cases
+    STEP 5 — run verification
+
+Right (correct — one step + context):
+
+    CONTEXT: file A is 204 lines; test file has 9 cases, all passing.
+    INSTRUCTIONS: Add character validation to marker values in file A.
+    If a match contains an illegal character, console.warn and skip.
+
+One step per invocation. The CONTEXT block provides the state info the
+subagent needs; the INSTRUCTIONS block contains exactly one logical step.
+
+This structure ensures the subagent has everything it needs in a predictable
+format, reducing ambiguity and the risk of misinterpretation.
+
 ### How to Execute a Subagent via Terminal
 Run a single sequential subagent at a time (local GPU processes one request queue) using isolated task execution and write the concise result to `/tmp/`:
 
