@@ -36,8 +36,15 @@ const CLASS_ATTR_RE = /(?<![\w-])class\s*=\s*(['"])([\s\S]*?)\1/g;
 const QSI_CLS_ATTR_RE = /(?<![\w-])qsi-cls\s*=\s*(['"])([\s\S]*?)\1/g;
 // Идентификатор после точки в CSS-селекторе.
 const CSS_SELECTOR_RE = /\.([A-Za-z_][\w-]*)/g;
-// Целый строковый литерал в бандле: "cls" или ".cls".
-const JS_STRING_RE = /"(\.?)([A-Za-z_][\w-]*)"/g;
+
+// Ветка isJsCssProcess: контекстная замена — только явные class-контексты.
+// DOM-имена свойств (className, classList, setAttribute) не минифицируются,
+// поэтому контекст в бандле надёжен. (?<![\w-]) отсекает myClassName и т.п.
+const JS_CLASS_NAME_RE = /(?<![\w-])className(\s*=\s*)(['"])([A-Za-z_][\w-]*)\2/g;
+const JS_CLASS_LIST_RE = /(?<![\w-])classList\.(add|remove|toggle|contains)\(([^)]*)\)/g;
+const JS_SET_ATTR_RE = /(?<![\w-])setAttribute\(\s*(['"])class\1\s*,\s*(['"])([A-Za-z_][\w-]*)\2/g;
+// Целый строковый литерал (обе кавычки) — для замены аргументов classList.
+const JS_LITERAL_RE = /(['"])([A-Za-z_][\w-]*)\1/g;
 
 // Токен qsi-cls: "?a:b" -> [a, b], "a:b" -> [a], "plain" -> [plain].
 function parseClsBlock(block) {
@@ -93,6 +100,8 @@ function replaceAttrValue(match, quote, value, mapper) {
 // - cssExcludeList — классы, которые НИКОГДА не шифруются: сторонние
 //   (bootstrap и т.п.), глобальные утилитарные классы, классы-маркеры.
 //   Приоритет у exclude: имя из exclude не шифруется, даже если есть в include.
+// - jsProcessExcludeList — слова, которые никогда не заменяются в ветке
+//   isJsCssProcess (умная контекстная замена), даже стоя в class-контексте.
 function getEncryptedObject(jsFileStr, cssFileStr) {
     // Работаем с копией: cssIncludeList не мутируется in place.
     const classes = Array.isArray(encrypt.cssIncludeList) ? [...encrypt.cssIncludeList] : [];
@@ -141,11 +150,42 @@ function getEncryptedObject(jsFileStr, cssFileStr) {
     jsFileStr = jsFileStr.replace(CLASS_ATTR_RE, (attr, quote, value) =>
         replaceAttrValue(attr, quote, value, val => mapClassValue(val, map)));
 
-    // Ветка isJsCssProcess: замена целых строковых литералов "cls" / ".cls".
+    // Ветка isJsCssProcess: контекстная замена литералов только в явных
+    // class-контекстах (className =, classList.add/remove/toggle/contains,
+    // setAttribute("class", …)); обе кавычки. Слова из jsProcessExcludeList
+    // не заменяются никогда; замена только если класс есть в map.
     if (flags.flag.isJsCssProcess) {
-        JS_STRING_RE.lastIndex = 0;
-        jsFileStr = jsFileStr.replace(JS_STRING_RE, (literal, dot, cls) =>
-            map.has(cls) ? `"${dot}${map.get(cls)}"` : literal);
+        const jsExclude = Array.isArray(encrypt.jsProcessExcludeList) ? encrypt.jsProcessExcludeList : [];
+
+        // Псевдоним для литерала; если слово исключено или класса нет в map —
+        // исходный литерал возвращается без изменений.
+        const aliasLiteral = (literal, cls) => {
+            if (jsExclude.indexOf(cls) !== -1 || !map.has(cls)) return literal;
+            const quote = literal.charAt(0);
+            return quote + map.get(cls) + quote;
+        };
+
+        // className = "cls"
+        JS_CLASS_NAME_RE.lastIndex = 0;
+        jsFileStr = jsFileStr.replace(JS_CLASS_NAME_RE, (match, eq, quote, cls) => {
+            const tail = quote + cls + quote;
+            return match.slice(0, match.length - tail.length) + aliasLiteral(tail, cls);
+        });
+
+        // classList.add/remove/toggle/contains("a", "b", ...)
+        JS_CLASS_LIST_RE.lastIndex = 0;
+        jsFileStr = jsFileStr.replace(JS_CLASS_LIST_RE, (match, method, args) => {
+            const newArgs = args.replace(JS_LITERAL_RE, (literal, quote, cls) =>
+                aliasLiteral(literal, cls));
+            return match.slice(0, match.length - args.length - 1) + newArgs + ')';
+        });
+
+        // setAttribute("class", "cls")
+        JS_SET_ATTR_RE.lastIndex = 0;
+        jsFileStr = jsFileStr.replace(JS_SET_ATTR_RE, (match, attrQuote, quote, cls) => {
+            const tail = quote + cls + quote;
+            return match.slice(0, match.length - tail.length) + aliasLiteral(tail, cls);
+        });
     }
 
     map.forEach((alias, cls) => {

@@ -13,6 +13,7 @@ describe('EncryptClasses', () => {
     beforeEach(() => {
         encryptList.cssIncludeList.length = 0;
         encryptList.cssExcludeList.length = 0;
+        encryptList.jsProcessExcludeList.length = 0;
         flags.flag.isJsCssProcess = false;
     });
 
@@ -129,16 +130,55 @@ describe('EncryptClasses', () => {
         expect(encryptList.cssIncludeList).to.deep.equal(['preset']);
     });
 
-    it('replaces whole string literals when isJsCssProcess is on', () => {
+    it('replaces literals only in explicit class contexts when isJsCssProcess is on', () => {
         encryptList.cssIncludeList.push('btn');
         flags.flag.isJsCssProcess = true;
-        const js = `var t = "btn"; var u = ".btn"; var v = "other";`;
+        const js = `el.className = "btn"; el.classList.add('btn'); el.setAttribute("class", "btn");`;
         const result = getEncryptedObject(js, '.btn {}');
 
         const alias = /\.[A-Za-z_][\w-]*/.exec(result.css)![0].slice(1);
-        expect(result.js).to.contain(`"${alias}"`);
-        expect(result.js).to.contain(`".${alias}"`);
-        expect(result.js).to.not.contain('"btn"');
-        expect(result.js).to.contain('"other"');
+        // Обе кавычки и все три контекста заменены на псевдоним
+        expect(result.js).to.contain(`className = "${alias}"`);
+        expect(result.js).to.contain(`classList.add('${alias}')`);
+        expect(result.js).to.contain(`setAttribute("class", "${alias}")`);
+    });
+
+    it('does not replace unrelated literals outside class contexts (collateral)', () => {
+        encryptList.cssIncludeList.push('module');
+        flags.flag.isJsCssProcess = true;
+        const js = `var t = "module"; var u = ".module"; el.className = "module";`;
+        const result = getEncryptedObject(js, '.module {}');
+
+        const alias = /\.[A-Za-z_][\w-]*/.exec(result.css)![0].slice(1);
+        // Посторонние литералы (вне class-контекста) не тронуты
+        expect(result.js).to.contain('"module"');
+        expect(result.js).to.contain('".module"');
+        // В class-контексте — заменён
+        expect(result.js).to.contain(`className = "${alias}"`);
+    });
+
+    it('skips jsProcessExcludeList words even in class context', () => {
+        encryptList.cssIncludeList.push('btn', 'keep');
+        encryptList.jsProcessExcludeList.push('keep');
+        flags.flag.isJsCssProcess = true;
+        const js = `el.className = "keep"; el.classList.add("btn");`;
+        const result = getEncryptedObject(js, '.keep {} .btn {}');
+
+        // Исключённое слово не заменено, даже стоя в class-контексте
+        expect(result.js).to.contain('className = "keep"');
+        // Остальной класс в class-контексте заменён
+        expect(result.js).to.contain(`classList.add("${result.map['btn']}")`);
+    });
+
+    it('replaces multiple arguments in classList calls', () => {
+        encryptList.cssIncludeList.push('active', 'visible');
+        flags.flag.isJsCssProcess = true;
+        const js = `el.classList.add("active", "visible"); el.classList.toggle('active', cond);`;
+        const result = getEncryptedObject(js, '.active {} .visible {}');
+
+        expect(result.js).to.contain(
+            `classList.add("${result.map['active']}", "${result.map['visible']}")`);
+        // Не-строковый аргумент (идентификатор) не тронут
+        expect(result.js).to.contain(`classList.toggle('${result.map['active']}', cond)`);
     });
 });
