@@ -1,4 +1,4 @@
-import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRout";
+import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRoute";
 
 export const START_SUB_ROUTES_REGISTRATION = () => true;
 

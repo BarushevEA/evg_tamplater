@@ -54,7 +54,7 @@ reviewing something else.
      comment language, indentation); no invented conventions
    - **Side-effect hygiene**: Pure modules (e.g. `buildTemplateHandler/encryptClasses.js`)
      must stay side-effect-free on `require`; build scripts with top-level side
-     effects (`cssHandler.js`, `tamplateHandler.js`) must gate behavior behind
+     effects (`cssHandler.js`, `templateHandler.js`) must gate behavior behind
      build flags (`buildOptions/flags.js`)
    - **Template vs apps**: Changes in `storage/empty_project_example/` are
      template-level — check whether propagation to `app/*` is needed and whether

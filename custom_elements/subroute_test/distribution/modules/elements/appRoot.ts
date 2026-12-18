@@ -1,5 +1,5 @@
 import {OnCreate, OnDestroy, OnInit, OnMessage, RootBehavior} from "../../../../../libs/env/types";
-import {SUB_ROUTE} from "../../../../../libs/elements/rootElements/appSubRout";
+import {SUB_ROUTE} from "../../../../../libs/elements/rootElements/appSubRoute";
 import {E_SUB_ROUTE, E_SUB_ROUTE_PAGE} from "../../settings/subRoutesEnums";
 
 export class AppRoot implements OnInit, OnCreate, OnDestroy, OnMessage {

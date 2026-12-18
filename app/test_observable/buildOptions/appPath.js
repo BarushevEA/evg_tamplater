@@ -1,7 +1,7 @@
 // Build attributes
 exports.buildDirLevel = "../../../";
-exports.buildDirPath = "./builds/test_custom-element-subrout";
-exports.buildFileName = "test_custom-element-subrout.js";
+exports.buildDirPath = "./builds/test_observable";
+exports.buildFileName = "test_observable.js";
 
 // App style and templates dirs
 exports.HTMLTemplatesDirPath = "../src/modules/elements/";

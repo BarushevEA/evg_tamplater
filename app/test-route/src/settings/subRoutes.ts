@@ -1,4 +1,4 @@
-import {APP_SUB_ROUTE, REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRout";
+import {APP_SUB_ROUTE, REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRoute";
 import {Header} from "../modules/elements/header/header";
 import {Additional_header} from "../modules/elements/additional_header/additional_header";
 import {E_SUB_ROUTE, SUB_ROUTE_PAGE} from "./subRoutesEnums";

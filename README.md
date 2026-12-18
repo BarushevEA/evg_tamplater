@@ -280,7 +280,7 @@ The element is still compiled normally — the warning does not interrupt render
 **This is a runtime check, not a build-time one.** The warning is emitted in the
 browser console when the component renders — the template attributes are scanned
 during `detectInjectedData` / `changeForOf`. The build pipeline (webpack,
-`tamplateHandler.js`) does not validate `qsi-*` attributes: a typo passes the
+`templateHandler.js`) does not validate `qsi-*` attributes: a typo passes the
 build silently and only shows up at runtime.
 
 #### How dev mode is determined
@@ -409,7 +409,7 @@ setBrowserRoutingMode(BROWSER_ROUTING.SHOW);
 ```
 
 ```typescript
-import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRout";
+import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRoute";
 
 export const START_SUB_ROUTES_REGISTRATION = () => true;
 
@@ -467,7 +467,7 @@ export enum SUB_ROUTE_PAGE {
 }
 ```
 ```typescript
-import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRout";
+import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRoute";
 import {Header} from "../modules/elements/header/header";
 import {Additional_header} from "../modules/elements/additional_header/additional_header";
 import {E_SUB_ROUTE, SUB_ROUTE_PAGE} from "./subRoutesEnums";

@@ -29,7 +29,7 @@ const BUNDLE_STUB = 'var rootTemplate="APP_EXAMPLE_____ROOT";var cssStyle="APP_E
 
 // The pipeline scripts are side-effect only (they run on require and export nothing),
 // so we mirror the real app/counter layout under test/fixtures/pipeline and execute
-// them in a child process. getStringFromFile is required by tamplateHandler through
+// them in a child process. getStringFromFile is required by templateHandler through
 // `../../../libs/...`, hence the libs/ mirror as well.
 function resetFixture(): void {
     rmSync(path.join(FIXTURE_ROOT, 'builds'), {recursive: true, force: true});
@@ -108,10 +108,10 @@ describe('BuildPipeline', () => {
         });
     });
 
-    describe('tamplateHandler', () => {
+    describe('templateHandler', () => {
         before(() => {
             resetFixture();
-            runScript('tamplateHandler.js');
+            runScript('templateHandler.js');
         });
 
         it('replaces the ROOT marker with the minified template', () => {
@@ -130,7 +130,7 @@ describe('BuildPipeline', () => {
         before(() => {
             resetFixture();
             patchFlags(false);
-            runScript('tamplateHandler.js');
+            runScript('templateHandler.js');
             runScript('cssHandler.js');
         });
 
@@ -151,7 +151,7 @@ describe('BuildPipeline', () => {
         before(() => {
             resetFixture();
             patchFlags(true);
-            runScript('tamplateHandler.js');
+            runScript('templateHandler.js');
             runScript('cssHandler.js');
         });
 

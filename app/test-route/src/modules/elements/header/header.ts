@@ -3,7 +3,7 @@ import {log} from "../../../../../../libs/utils/utils";
 import {ROUTE} from "../../../../../../libs/elements/rootElements/appRoute";
 import {ROUTE_COMMAND} from "../../../settings/routes";
 import {E_SUB_ROUTE, SUB_ROUTE_PAGE} from "../../../settings/subRoutesEnums";
-import {SUB_ROUTE} from "../../../../../../libs/elements/rootElements/appSubRout";
+import {SUB_ROUTE} from "../../../../../../libs/elements/rootElements/appSubRoute";
 
 export class Header implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;

@@ -36,7 +36,7 @@ evg_tamplater/
 |---|---|
 | `Observables/` | Reactivity: `Observable`, `OrderedObservable`, `Pipe`, `Collector`, `SubscribeObject` |
 | `TickGenerator/` | Ticks/timers: `GInterval`, `GTimeout`, `GAnimationFrame`, `GMeter`, decorators |
-| `elements/` | Rendering core: `rootElements/` (appRoute, appSubRout, qsiBind, RenderManager), `registrator/`, `routing/BrowserPath`, `AppLocalization/` |
+| `elements/` | Rendering core: `rootElements/` (appRoute, appSubRoute, qsiBind, RenderManager), `registrator/`, `routing/BrowserPath`, `AppLocalization/` |
 | `enums/` | `CONDITION`, `E_ROOT_TAG`, `E_DATA_MARKER` |
 | `utils/` | cssParser, idGenerator, isMobile, appInfo |
 | `env/` | Environment: env.ts, browserVariables, types.ts |
@@ -53,7 +53,7 @@ evg_tamplater/
   application tag and injects styles.
 - **`rootElements/managers/APP_TAG_NAME.ts`** — the application tag name (used in `modules.ts`).
 - **`rootElements/appRoute.ts`** — routing: `ROUTE_COLLECTION`, `REGISTER_ROUTES`, `ROUTE().SHOW_PAGE()`.
-- **`rootElements/appSubRout.ts`** — nested routes: `SUB_ROUTE().SHOW_PAGE()`.
+- **`rootElements/appSubRoute.ts`** — nested routes: `SUB_ROUTE().SHOW_PAGE()`.
 - **`rootElements/appText.ts`** — `QSI_APP_ROOT_AppTxt`, the root element for text values (currently a stub).
 - **`registrator/registrator.ts`** — component registration via `customElements.define()`.
 - **`registrator/registerRootElements.ts`** — registration of built-in root elements
@@ -70,7 +70,7 @@ evg_tamplater/
 ├── addCustomElement.js        ← CLI for adding a custom element
 ├── webpack.config.js + .babelrc + tsconfig.json
 ├── buildOptions/              ← flags.js, appPath.js, cssEncryptList.js, templateOptions.js
-├── buildTemplateHandler/      ← tamplateHandler.js, cssHandler.js, utils.js (HTML/SCSS processing at build)
+├── buildTemplateHandler/      ← templateHandler.js, cssHandler.js, utils.js (HTML/SCSS processing at build)
 └── src/
     ├── index.ts               ← entry point (APP_INFO, RENDER_MANAGER.register/run)
     ├── settings/              ← info.ts, modules.ts, routes.ts, subRoutes.ts, subRoutesEnums.ts
@@ -97,7 +97,7 @@ Three steps in a row (see the application's `../package.json`):
    → TS is compiled (ts-loader + babel-loader), a bundle with placeholder markers
    → builds/<name>/<name>.js
 
-2. tamplateHandler.js (HTML injection)
+2. templateHandler.js (HTML injection)
    → copies assets/
    → for each marker: reads the HTML, minifies it, {{x}} → <qsi-bind>x</qsi-bind>
    → replaces the marker in the bundle

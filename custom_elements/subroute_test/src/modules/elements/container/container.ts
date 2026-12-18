@@ -1,6 +1,6 @@
 import {OnCreate, OnDestroy, OnInit, OnMessage, RootBehavior} from "../../../../../../libs/env/types";
 import {log} from "../../../../../../libs/utils/utils";
-import {SUB_ROUTE} from "../../../../../../libs/elements/rootElements/appSubRout";
+import {SUB_ROUTE} from "../../../../../../libs/elements/rootElements/appSubRoute";
 import {E_SUB_ROUTE, E_SUB_ROUTE_PAGE} from "../../../settings/subRoutesEnums";
 
 // Component tag example: <app-container></app-container>

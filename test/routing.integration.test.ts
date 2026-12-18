@@ -48,7 +48,7 @@ describe('routing integration', () => {
             '../libs/elements/rootElements/RootHtmlElement',
             '../libs/elements/rootElements/appText',
             '../libs/elements/rootElements/qsiBind',
-            '../libs/elements/rootElements/appSubRout',
+            '../libs/elements/rootElements/appSubRoute',
             '../libs/elements/rootElements/managers/RenderManager',
             '../libs/elements/rootElements/managers/APP_TAG_NAME',
         ];
