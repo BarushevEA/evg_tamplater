@@ -97,11 +97,11 @@ export function mergeRouteCollections(...collections: ROUTE_COLLECTION[]): IRout
 
 export function REGISTER_ROUTES(defaultCommand?: string, routes?: IRouteModel[]): void {
     routes$.next({
-        defaultCmd: defaultCommand,
-        routes: routes,
+        defaultCmd: defaultCommand!,
+        routes: routes!,
     });
 
-    ROUTE_COMMAND$.next(defaultCommand);
+    ROUTE_COMMAND$.next(defaultCommand!);
 }
 
 export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
@@ -130,7 +130,8 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
             ROUTE_COMMAND$.pipe()
                 .and(command => !!command)
                 .subscribe(command => this.setCommand(command)),
-            BROWSER_PATH.subscribe((historyPath: string) => this.setHistory(historyPath))
+            // BROWSER_PATH is a never-destroyed singleton — subscribe() always returns a live subscription
+            BROWSER_PATH.subscribe((historyPath: string) => this.setHistory(historyPath))!
         )
 
         if (routes$.getValue()) {
@@ -146,7 +147,7 @@ export class QSI_APP_ROOT_AppRoute implements OnInit, OnDestroy {
     }
 
     private init(): void {
-        let option = routes$.getValue();
+        let option = routes$.getValue()!;
         defaultCommand = option.defaultCmd;
         const routes = option.routes;
         for (let i = 0; i < routes.length; i++) {

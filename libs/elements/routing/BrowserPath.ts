@@ -4,7 +4,7 @@ import {ICallback, IDestroy, IObserver, ISubscriptionLike, Observable} from "evg
 export type IBrowserPath = {
     setWithoutHistory(url: string): void;
     set(url: string): void;
-    subscribe(listener: ICallback<string>): ISubscriptionLike;
+    subscribe(listener: ICallback<string>): ISubscriptionLike | undefined;
 };
 
 class BrowserPath implements IBrowserPath, IDestroy {
@@ -35,7 +35,7 @@ class BrowserPath implements IBrowserPath, IDestroy {
         this.popState();
     }
 
-    subscribe(listener: ICallback<string>): ISubscriptionLike {
+    subscribe(listener: ICallback<string>): ISubscriptionLike | undefined {
         if (this.isDestroyed) return undefined;
         return this.state$.subscribe(listener);
     }

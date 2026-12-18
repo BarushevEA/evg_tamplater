@@ -130,13 +130,13 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
 SUB_ROUTE_COMMAND$.pipe()
     .and(command => command)
     .subscribe(command => {
-        const registered = subRoutesRegistry[command.name];
+        const registered = subRoutesRegistry[command!.name];
         if (!registered || !registered.subRoute) {
-            console.log("ERROR:", `Subroute "${command.name}" is not registered or does not have an active instance.`);
+            console.log("ERROR:", `Subroute "${command!.name}" is not registered or does not have an active instance.`);
             return;
         }
 
-        registered.subRoute.setPage(command.page);
+        registered.subRoute.setPage(command!.page);
     });
 
 export function SUB_ROUTE(subRouteName: string): { SHOW_PAGE: (pageName: string) => void } {

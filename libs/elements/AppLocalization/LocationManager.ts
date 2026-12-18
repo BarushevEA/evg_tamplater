@@ -6,15 +6,15 @@ export const location$: Observable<LOCATION> = new Observable<LOCATION>(LOCATION
 
 class AppLocale {
     get currentLocation(): LOCATION {
-        return location$.getValue();
+        return location$.getValue()!;
     }
 
     getLocalizedText(textBlock: ILocalizedText, location: LOCATION): string {
-        return textBlock[location];
+        return textBlock[location]!;
     }
 
     getLocalizedTextByLocation(textBlock: ILocalizedText): string {
-        return textBlock[this.currentLocation];
+        return textBlock[this.currentLocation]!;
     }
 
     onLocationChange(callback: ICallback<LOCATION>) {

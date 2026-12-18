@@ -35,31 +35,31 @@ let ahe_Counter = 0;
 export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstructor {
     class RootHtmlElement extends HTMLElement implements RootElement {
         ahe_nmr = 0;
-        private ahe_opts: ELEMENT_OPTIONS;
+        private ahe_opts!: ELEMENT_OPTIONS;
 
-        ahe_nVls: NestedValue[];
-        ahe_nFns: NestedValue[];
-        ahe_srcCms: NestedValue[];
-        ahe_srcCmsFns: NestedValue[];
-        ahe_bndVls: NestedValue[];
-        ahe_bndFns: NestedValue[];
-        ahe_IfLst: OnIf[];
-        ahe_ClsIfLst: ClassIf[];
-        ahe_ForOfLst: ForOf[];
+        ahe_nVls!: NestedValue[];
+        ahe_nFns!: NestedValue[];
+        ahe_srcCms!: NestedValue[];
+        ahe_srcCmsFns!: NestedValue[];
+        ahe_bndVls!: NestedValue[];
+        ahe_bndFns!: NestedValue[];
+        ahe_IfLst!: OnIf[];
+        ahe_ClsIfLst!: ClassIf[];
+        ahe_ForOfLst!: ForOf[];
 
-        ahe_clr: Collector;
+        ahe_clr!: Collector;
         ahe_cmt: any;
-        ahe_pnt_chl: IChannel;
+        ahe_pnt_chl!: IChannel;
         ahe_isDestroyed = false;
 
-        ahe_onAdt$: Observable<boolean>;
-        ahe_bfrIni$: Observable<boolean>;
-        ahe_bfrDst$: Observable<boolean>;
-        ahe_atrChd$: Observable<AttributeChanged | undefined>;
-        ahe_bfrDctChg$: Observable<boolean>;
-        ahe_onChgDtd$: Observable<boolean>;
-        ahe_onMsg$: Observable<any>;
-        ahe_onPChlRdy$: Observable<IChannel>;
+        ahe_onAdt$!: Observable<boolean>;
+        ahe_bfrIni$!: Observable<boolean>;
+        ahe_bfrDst$!: Observable<boolean>;
+        ahe_atrChd$!: Observable<AttributeChanged>;
+        ahe_bfrDctChg$!: Observable<boolean>;
+        ahe_onChgDtd$!: Observable<boolean>;
+        ahe_onMsg$!: Observable<any>;
+        ahe_onPChlRdy$!: Observable<IChannel>;
 
         constructor() {
             super();
@@ -81,11 +81,11 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
             this.ahe_onAdt$ = new Observable(false);
             this.ahe_bfrIni$ = new Observable(false);
             this.ahe_bfrDst$ = new Observable(false);
-            this.ahe_atrChd$ = new Observable(undefined);
+            this.ahe_atrChd$ = new Observable<AttributeChanged>(undefined);
             this.ahe_bfrDctChg$ = new Observable(false);
             this.ahe_onChgDtd$ = new Observable(false);
             this.ahe_onMsg$ = new Observable(undefined);
-            this.ahe_onPChlRdy$ = new Observable(undefined);
+            this.ahe_onPChlRdy$ = new Observable<IChannel>(undefined);
 
             this.ahe_nFns = [];
             this.ahe_srcCmsFns = [];
@@ -116,7 +116,7 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
             return this.ahe_bfrDst$;
         }
 
-        attributeChange$(): ISubscriber<AttributeChanged | undefined> & IObservablePipe<AttributeChanged | undefined> {
+        attributeChange$(): ISubscriber<AttributeChanged> & IObservablePipe<AttributeChanged> {
             return this.ahe_atrChd$;
         }
 
@@ -259,7 +259,7 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
 
         transferToChannel<T, V>(chanelCb: () => IChannel, dataCb: (data: T) => V): void {
             this.onMessage$<T>()
-                .pipe()
+                .pipe()!
                 .and(() => chanelCb())
                 .subscribe((data: T) => {
                     chanelCb().sendMessage<V>(dataCb(data));

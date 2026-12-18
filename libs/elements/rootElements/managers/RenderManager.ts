@@ -5,7 +5,7 @@ import {AppDocument} from "../../../env/browserVariables";
 import {appendChild, createElement, getStyle, runWhenDocumentReady} from "../rootUtils";
 
 export class RenderManager {
-    private appElement: HTMLElement;
+    private appElement!: HTMLElement;
     isComponentMode = false;
 
     constructor() {

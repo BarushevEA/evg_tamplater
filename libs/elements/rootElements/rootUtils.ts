@@ -143,12 +143,12 @@ const warnUnknownQsiAttrs = (element: Element): void => {
 
 export const getAttr = (element: HTMLElement | Element, marker: E_DATA_MARKER): string => {
     if (!element) return "";
-    return element.getAttribute(getAttrName(marker))
+    return element.getAttribute(getAttrName(marker))!
 };
 
 export const getAttrNative = (element: HTMLElement | Element, marker: string): string => {
     if (!element) return "";
-    return element.getAttribute(marker)
+    return element.getAttribute(marker)!
 };
 
 export const setAttr = (element: HTMLElement | Element, marker: E_DATA_MARKER, value: string): void => {
@@ -293,7 +293,7 @@ const detectIfConditions = (rootElement: RootElement, element: HTMLElement): str
     if (!valueName) return "";
 
     const ifParent = getTxtValue();
-    const htmlParent = element.parentElement;
+    const htmlParent = element.parentElement!;
 
     const details = getDetails(rootElement, valueName);
 
@@ -322,7 +322,7 @@ const createTxtValBuffer = () => {
 createTxtValBuffer();
 
 const getTxtValue = (): HTMLElement => {
-    if (txtValBuffer.length) return txtValBuffer.pop();
+    if (txtValBuffer.length) return txtValBuffer.pop()!;
     return createElement(E_ROOT_TAG.TEXT_VALUE);
 };
 
@@ -343,7 +343,7 @@ const detectForCycle = (rootElement: RootElement, element: IAppElement): IAppEle
     if (!arr) return [element];
 
     const cycleParent = getTxtValue();
-    const htmlParent = element.parentElement;
+    const htmlParent = element.parentElement!;
 
     const newElements = updateForOfChildren(
         rootElement,
@@ -405,7 +405,7 @@ const updateForOfChildren = (
         for (let i = 0; i < delta; i++) {
             const child = childrenForUpdate.pop();
             const ifList = rootElement.ahe_IfLst;
-            let ifComponent: OnIf;
+            let ifComponent: OnIf | undefined;
 
             for (let j = 0; j < ifList.length; j++) {
                 const onIf = ifList[j];
@@ -420,7 +420,7 @@ const updateForOfChildren = (
                 quickDeleteFromArray(ifList, ifComponent);
                 removeElement(ifComponent.ifParent);
             } else {
-                removeElement(child);
+                removeElement(child!);
             }
         }
 
