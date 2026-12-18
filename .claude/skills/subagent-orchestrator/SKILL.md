@@ -55,9 +55,10 @@ meets acceptance criteria. The audit verdict is recorded in the task's `log.md`.
 3. Main flow: reads plan, verifies structure
 4. Main flow: for each step:
    a. Forms prompt (CONTEXT + INSTRUCTIONS for this step)
-   b. Runs executor subagent with 5-minute timeout
+   b. Runs executor subagent (nohup + poll; soft budget ~5 min, see
+      "Timeout & recovery")
    c. If success → reads result, moves to next step
-   d. If timeout → calls planner again with clarifications
+   d. If stalled → calls planner again with clarifications
       ("step X is too complex, decompose into sub-steps")
 5. Main flow: after all steps, runs audit (task-reviewer)
 ```
@@ -138,8 +139,15 @@ diff-stat + verification results with exit codes + any deviations) to
 
 ## Timeout & recovery
 
-- **Timeout:** 5 minutes per subagent invocation
-- **If timeout occurs:**
+- **Built-in limits:** the `cline` CLI has NO enforced timeout by default
+  (`-t/--timeout` defaults to `0` = unlimited; verified on cline 3.0.77).
+  The only hard limit in the chain is the main agent's ~30s shell-tool
+  timeout, which the `nohup + poll` pattern bypasses.
+- **Soft budget:** ~5 minutes per subagent invocation; heavy steps
+  (tests + brute-force + verification, audits) may run up to ~10 minutes
+  without decomposition. Poll `/tmp/subagent_result.md` meanwhile.
+- **If a step clearly stalls** (no result file and no log progress for
+  ~10 minutes):
   1. Do NOT retry the same prompt
   2. Call planner again with clarifications:
      ```
