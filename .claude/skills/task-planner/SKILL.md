@@ -70,9 +70,15 @@ one. A task that cannot be split further is a red flag — reconsider the epic.
 **Build order within an epic:** types → core logic → tests → docs. Land and verify
 each step before the next.
 
-**Verification per task:** run only the affected test suite
+**Verification per task:** mid-task run only the affected test suite
 (`npx mocha test/<Suite>.unit.test.ts`) plus `npx tsc --noEmit -p tsconfig.json`.
-Do not run full `npm test` mid-task; reserve it for the final gate.
+Do not run full `npm test` mid-task. **MANDATORY final gate:** before a task
+may reach `verified`/audit, the plan's Verification section must include a
+full-suite run (`npx mocha` — all suites) plus `npx tsc --noEmit -p tsconfig.json`,
+and both must pass. This catches regressions in tests that consume changed
+files indirectly (e.g. fixtures copying `app/*` build files) — the
+`propagate-and-verify` audit found exactly such a breakage that the
+affected-suite-only checklist missed.
 
 **Why the log matters:** log checkpoints let a task survive session loss. A fresh
 agent resumes from `plan_v{N}.md` plus the tail of `log.md` without replaying the
@@ -161,8 +167,9 @@ and its reason in `log.md`, and point `active_tasks.md` at the new version.
 1. {Concrete step with file path.}
 
 ## Verification
-- `npx mocha test/{Suite}.unit.test.ts`
-- `npx tsc --noEmit -p tsconfig.json`
+- `npx mocha test/{Suite}.unit.test.ts` (affected suite, mid-task)
+- `npx mocha` (FULL suite — mandatory final gate before audit)
+- `npx tsc --noEmit -p tsconfig.json` (mandatory final gate)
 ```
 
 ### log.md
