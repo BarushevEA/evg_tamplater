@@ -183,6 +183,9 @@ After all steps are completed:
 
 - Each subagent is stateless; CONTEXT block provides all necessary state
 - Reports are written to `/tmp/subagent_result.md` and cleaned after reading
+- Polling checks BOTH the result file and process liveness (`pgrep -fl
+  "cline -y"`): no file + no process = silent death (inspect the run log
+  tail); file + live process = not finished yet; keep polling
 - For persistent reports, copy to `tmp/epics/{epic}/tasks/{task}/subagent_reports/step_{N}.md`
 - Never run multiple `cline -y` commands in parallel (GPU contention)
 - The main flow never executes steps directly when delegation is triggered

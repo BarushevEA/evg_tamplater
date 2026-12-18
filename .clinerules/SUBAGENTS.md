@@ -175,8 +175,8 @@ repeatedly — launch it in the background and poll for the result file:
 rm -f /tmp/subagent_result.md
 nohup cline -y "[SUBAGENT] ..." > /tmp/subagent_run.log 2>&1 &
 
-# 2. Poll: wait, then check for the result file (repeat as needed)
-sleep 25; ls -la /tmp/subagent_result.md 2>/dev/null; tail -5 /tmp/subagent_run.log
+# 2. Poll: wait, then check result file + process liveness (repeat as needed)
+sleep 25; ls -la /tmp/subagent_result.md 2>/dev/null; pgrep -fl "cline -y" | head -3; tail -5 /tmp/subagent_run.log
 
 # 3. On success: read /tmp/subagent_result.md, then clean up
 rm -f /tmp/subagent_result.md /tmp/subagent_run.log
@@ -187,6 +187,11 @@ Notes:
   it as an error in the task itself.
 - `/tmp/subagent_run.log` is for troubleshooting only (the subagent's own
   reasoning stream); the authoritative output is `/tmp/subagent_result.md`.
+- **Liveness check:** if the result file is absent and `pgrep` shows no
+  `cline -y` process, the subagent died silently — inspect the tail of
+  `/tmp/subagent_run.log` for the error, then re-plan or re-run with reduced
+  scope. If the process is alive, keep polling (check the log tail for
+  progress between polls).
 - Background execution does NOT change the one-at-a-time rule below.
 
 ### Mandatory Workflow
