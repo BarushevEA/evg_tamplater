@@ -181,4 +181,76 @@ describe('EncryptClasses', () => {
         // Не-строковый аргумент (идентификатор) не тронут
         expect(result.js).to.contain(`classList.toggle('${result.map['active']}', cond)`);
     });
+
+    it('warns and leaves the bundle untouched when a marker quote is never closed', () => {
+        // Открывающая кавычка не закрыта до конца бандла: основной маркерный
+        // regex не матчит вовсе, отдельный детект должен выдать warning.
+        const js = `var t = "class='foo bar; var u = "baz";`;
+        const warnings: string[] = [];
+        const originalWarn = console.warn;
+        console.warn = (msg: string) => { warnings.push(msg); };
+        const result = getEncryptedObject(js, '.foo {}');
+        console.warn = originalWarn;
+
+        expect(warnings.join('\n')).to.contain('незакрытая кавычка');
+        // Бандл (включая остаток после незакрытой кавычки) возвращён как есть
+        expect(result.js).to.equal(js);
+        expect(Object.keys(result.map)).to.have.length(0);
+    });
+
+    it('handles an empty class attribute value without crashing', () => {
+        const js = `var t = "class='';";`;
+        const result = getEncryptedObject(js, '.foo {}');
+
+        // Пустое значение — валидный маркер, но пустой класс не собирается
+        expect(result.map).to.not.have.property('');
+        expect(Object.keys(result.map)).to.have.length(0);
+        // Значение без изменений
+        expect(result.js).to.contain(`class=''`);
+    });
+
+    it('never produces an alias equal to a cssExcludeList name', () => {
+        // 'c1dn9hjf' — естественный псевдоним класса 'cls132789'
+        // (FNV-1a детерминирован); кладем его в exclude — фабрика алиасов
+        // должна уйти на соль и никогда не выдать это имя.
+        encryptList.cssExcludeList.push('c1dn9hjf');
+        const js = `var t = "class='cls132789';";`;
+        const css = `.cls132789 {} .c1dn9hjf {}`;
+        const result = getEncryptedObject(js, css);
+
+        expect(result.map['cls132789']).to.not.equal('c1dn9hjf');
+        // Исключённое имя в CSS не тронуто
+        expect(result.css).to.contain('.c1dn9hjf ');
+        // Соль-алиас реально применён в CSS
+        expect(result.css).to.not.contain('.cls132789 ');
+        expect(result.css).to.contain('.' + result.map['cls132789'] + ' ');
+    });
+
+    it('salts the alias when two classes hash-collide (salt path)', () => {
+        // 'cls132789' и 'cls729192' — коллидирующая FNV-1a пара: оба дают
+        // базовый псевдоним 'c1dn9hjf'; второй класс должен уйти на соль.
+        const js = `var t = "class='cls132789 cls729192';";`;
+        const css = `.cls132789 {} .cls729192 {}`;
+        const result = getEncryptedObject(js, css);
+
+        expect(result.map['cls132789']).to.equal('c1dn9hjf');
+        expect(result.map['cls729192']).to.not.equal('c1dn9hjf');
+        expect(result.map['cls729192']).to.not.equal('cls729192');
+        expect(result.css).to.contain('.c1dn9hjf ');
+        expect(result.css).to.contain('.' + result.map['cls729192'] + ' ');
+    });
+
+    it('leaves CSS strings and comments untouched while replacing selectors', () => {
+        const js = `var t = "class='foo';";`;
+        const css = `.foo { content: ".foo"; } /* .foo */ .foo { color: red; }`;
+        const result = getEncryptedObject(js, css);
+
+        const alias = result.map['foo'];
+        // Строка и комментарий — as-is
+        expect(result.css).to.contain(`content: ".foo"`);
+        expect(result.css).to.contain(`/* .foo */`);
+        // Селекторы — заменены
+        expect(result.css).to.not.contain('.foo {');
+        expect(result.css).to.contain('.' + alias + ' {');
+    });
 });
