@@ -129,6 +129,7 @@ describe('BuildPipeline', () => {
     describe('cssHandler', () => {
         before(() => {
             resetFixture();
+            patchFlags(false);
             runScript('tamplateHandler.js');
             runScript('cssHandler.js');
         });
@@ -166,9 +167,9 @@ describe('BuildPipeline', () => {
             const encWidget = extractAttr(bundle, 'class');
             const encBtn = extractAttr(bundle, 'qsi-cls');
 
-            // Shape: cssPrefixLength (8) random chars + 1 deterministic suffix char.
-            expect(encWidget).to.have.length(9);
-            expect(encBtn).to.have.length(9);
+            // Shape: deterministic alias = 'c' prefix + FNV-1a hash in base36 (1-7 chars).
+            expect(encWidget).to.match(/^c[0-9a-z]{1,7}$/);
+            expect(encBtn).to.match(/^c[0-9a-z]{1,7}$/);
             expect(encWidget).to.not.equal('widget');
             expect(encBtn).to.not.equal('btn');
 
