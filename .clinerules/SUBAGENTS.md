@@ -175,8 +175,12 @@ repeatedly — launch it in the background and poll for the result file:
 rm -f /tmp/subagent_result.md
 nohup cline -y "[SUBAGENT] ..." > /tmp/subagent_run.log 2>&1 &
 
-# 2. Poll: wait, then check result file + process liveness (repeat as needed)
-sleep 25; ls -la /tmp/subagent_result.md 2>/dev/null; pgrep -fl "cline -y" | head -3; tail -5 /tmp/subagent_run.log
+# 2. Poll: wait inside the ~30s shell window with an EARLY EXIT as soon as
+#    the result file appears (repeat the command as needed). Do NOT use a
+#    fixed `sleep 40`+ — the shell tool kills the command at ~30s, so the
+#    poll itself dies mid-wait and looks like an interruption. Keep the
+#    internal deadline at ~27s to leave headroom for the rest of the command.
+end=$((SECONDS+27)); while [ $SECONDS -lt $end ]; do [ -f /tmp/subagent_result.md ] && break; sleep 3; done; ls -la /tmp/subagent_result.md 2>/dev/null; pgrep -fl "cline -y" | head -3; tail -5 /tmp/subagent_run.log
 
 # 3. On success: read /tmp/subagent_result.md, then clean up
 rm -f /tmp/subagent_result.md /tmp/subagent_run.log
@@ -185,6 +189,9 @@ rm -f /tmp/subagent_result.md /tmp/subagent_run.log
 Notes:
 - The 30s timeout is a shell-tool limit, not a subagent failure — never treat
   it as an error in the task itself.
+- Every poll command must finish inside that ~30s window: use the early-exit
+  wait loop above, never a fixed `sleep` longer than ~28s (the poll itself
+  would be killed mid-wait and look like an interruption).
 - `/tmp/subagent_run.log` is for troubleshooting only (the subagent's own
   reasoning stream); the authoritative output is `/tmp/subagent_result.md`.
 - **Liveness check:** if the result file is absent and `pgrep` shows no
