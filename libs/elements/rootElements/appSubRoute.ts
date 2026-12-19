@@ -86,6 +86,7 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
     registered: SubRouteRegistered;
     isDestroyed: boolean = true;
     static names: string[] = [];
+    private currentPageName: string | null = null;
     private readonly collector = new Collector();
 
     constructor(private readonly root: RootBehavior) {
@@ -116,6 +117,7 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
 
     onDestroy(): void {
         this.isDestroyed = true;
+        this.currentPageName = null;
         this.collector.unsubscribeAll();
         // Чистим регистрацию и имя только если они принадлежат этому инстансу:
         // если запись уже занята другим живым инстансом с тем же именем — не трогаем.
@@ -128,10 +130,12 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
     setPage(pageName: string): void {
         if (this.isDestroyed) return;
 
+        // Дедупликация: не перерендериваем страницу, которая уже отображается.
+        if (pageName === this.currentPageName) return;
+
         const page = this.registered.pages[pageName];
         if (!page) {
-            console.error(`Page with name "${pageName}" not found in subroute "${this.name}"`);
-            return;
+            throw new Error(`Page with name "${pageName}" not found in subroute "${this.name}"`);
         }
         // Явно уничтожаем предыдущую страницу до замены innerHTML:
         // не полагаемся только на disconnectedCallback. Предохранитель
@@ -143,6 +147,7 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
 
         const tagName = page.qsi_app_tag_name;
         this.root.innerHTML = `<${tagName}></${tagName}>`;
+        this.currentPageName = pageName;
     }
 }
 
