@@ -2,6 +2,9 @@ import {Collector, Observable, quickDeleteFromArray} from "evg_observable";
 import {OnDestroy, OnInit, RootBehavior} from "../../env/types";
 import {QSI_APP_COMPONENT} from "../registrator/registrator";
 import {log} from "../../utils/utils";
+import {BROWSER_PATH} from "../routing/BrowserPath";
+import {AppWindow} from "../../env/browserVariables";
+import {BROWSER_ROUTING, getBrowserRoutingMode} from "./appRoute";
 
 export type SubRouteCommand = {
     name: string;
@@ -88,6 +91,10 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
     static names: string[] = [];
     private currentPageName: string | null = null;
     private readonly collector = new Collector();
+    // Предохранитель от двойного рендера: BROWSER_PATH.set()/setWithoutHistory()
+    // синхронно дёргают popState(), который эхом возвращается в setHistory().
+    // Пока мы сами синхронизируем history, этот эхо-вызов подавляется.
+    private isSyncingHistory = false;
 
     constructor(private readonly root: RootBehavior) {
         this.name = root.getAttribute('name') || '';
@@ -104,9 +111,15 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
         this.collector.collect(
             SUB_ROUTE_COMMAND$.pipe()
                 .and(command => !!command && command.name === this.name)
-                .subscribe(command => this.setPage(command!.page))
+                .subscribe(command => this.setPage(command!.page)),
+            // BROWSER_PATH is a never-destroyed singleton — subscribe() always returns a live subscription
+            BROWSER_PATH.subscribe((historyPath: string) => this.setHistory(historyPath))!
         );
-        this.setPage(this.registered.defaultPage);
+
+        // Стартовая страница: если в pathname есть звено этого сабрута — берём страницу из URL,
+        // иначе дефолтная.
+        const startPage = this.extractPageFromPath(AppWindow.location.pathname) ?? this.registered.defaultPage;
+        this.setPage(startPage);
 
         if (!QSI_APP_ROOT_SubRoute.names.includes(this.name)) {
             QSI_APP_ROOT_SubRoute.names.push(this.name);
@@ -148,6 +161,67 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
         const tagName = page.qsi_app_tag_name;
         this.root.innerHTML = `<${tagName}></${tagName}>`;
         this.currentPageName = pageName;
+
+        this.syncPageHistory(pageName);
+    }
+
+    // Синхронизация URL с текущей страницей сабрута в зависимости от режима роутинга.
+    private syncPageHistory(pageName: string): void {
+        const newPath = this.buildPagePath(pageName);
+        // URL уже актуален (например, стартовая страница взята из pathname) —
+        // не плодим дубликаты записей в истории.
+        if (newPath === AppWindow.location.pathname) return;
+
+        switch (getBrowserRoutingMode()) {
+            case BROWSER_ROUTING.HIDDEN:
+                break;
+            case BROWSER_ROUTING.SHOW:
+                this.syncHistory(() => BROWSER_PATH.set(newPath));
+                break;
+            case BROWSER_ROUTING.SHOW_WITHOUT_HISTORY:
+                this.syncHistory(() => BROWSER_PATH.setWithoutHistory(newPath));
+                break;
+        }
+    }
+
+    private syncHistory(apply: () => void): void {
+        this.isSyncingHistory = true;
+        try {
+            apply();
+        } finally {
+            this.isSyncingHistory = false;
+        }
+    }
+
+    // Эхо popstate: достаём из pathname страницу этого сабрута и переключаемся на неё.
+    private setHistory(historyPath: string): void {
+        if (this.isSyncingHistory) return;
+        const pageName = this.extractPageFromPath(historyPath);
+        if (!pageName) return;
+        this.setPage(pageName);
+    }
+
+    // Страница сабрута — сегмент, следующий за сегментом с именем этого сабрута.
+    // Возвращает null, если звена сабрута в пути нет или страница неизвестна.
+    private extractPageFromPath(path: string): string | null {
+        const segments = path.split('/').filter(segment => segment.length > 0);
+        const index = segments.indexOf(this.name);
+        if (index === -1) return null;
+        const pageName = segments[index + 1];
+        if (!pageName || !(pageName in this.registered.pages)) return null;
+        return pageName;
+    }
+
+    // Полный путь-цепочка: /<...>/<имя сабрута>/<страница>. Всё, что идёт после
+    // звена этого сабрута (вложенные сабруты), отбрасывается. Если имени сабрута
+    // в пути ещё нет — звено дописывается в конец.
+    private buildPagePath(pageName: string): string {
+        const segments = AppWindow.location.pathname.split('/').filter(segment => segment.length > 0);
+        const index = segments.indexOf(this.name);
+        if (index === -1) {
+            return '/' + [...segments, this.name, pageName].join('/');
+        }
+        return '/' + [...segments.slice(0, index + 1), pageName].join('/');
     }
 }
 

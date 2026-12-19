@@ -15,6 +15,10 @@ export function setBrowserRoutingMode(mode: BROWSER_ROUTING) {
     browserRouting = mode;
 }
 
+export function getBrowserRoutingMode(): BROWSER_ROUTING {
+    return browserRouting;
+}
+
 export const ROUTE_COMMAND$ = new Observable<string>("");
 const routes$ = new Observable<IRouteOption>(null);
 let defaultCommand: string;
