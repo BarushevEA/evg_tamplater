@@ -1,4 +1,4 @@
-import {Observable, quickDeleteFromArray} from "evg_observable";
+import {Collector, Observable, quickDeleteFromArray} from "evg_observable";
 import {OnDestroy, OnInit, RootBehavior} from "../../env/types";
 import {QSI_APP_COMPONENT} from "../registrator/registrator";
 import {log} from "../../utils/utils";
@@ -86,6 +86,7 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
     registered: SubRouteRegistered;
     isDestroyed: boolean = true;
     static names: string[] = [];
+    private readonly collector = new Collector();
 
     constructor(private readonly root: RootBehavior) {
         this.name = root.getAttribute('name') || '';
@@ -99,6 +100,11 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
 
     onInit(): void {
         this.isDestroyed = false;
+        this.collector.collect(
+            SUB_ROUTE_COMMAND$.pipe()
+                .and(command => !!command && command.name === this.name)
+                .subscribe(command => this.setPage(command!.page))
+        );
         this.setPage(this.registered.defaultPage);
 
         if (!QSI_APP_ROOT_SubRoute.names.includes(this.name)) {
@@ -110,8 +116,13 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
 
     onDestroy(): void {
         this.isDestroyed = true;
-        quickDeleteFromArray(QSI_APP_ROOT_SubRoute.names, this.name);
-        this.registered.subRoute = null;
+        this.collector.unsubscribeAll();
+        // Чистим регистрацию и имя только если они принадлежат этому инстансу:
+        // если запись уже занята другим живым инстансом с тем же именем — не трогаем.
+        if (this.registered.subRoute === this) {
+            this.registered.subRoute = null;
+            quickDeleteFromArray(QSI_APP_ROOT_SubRoute.names, this.name);
+        }
     }
 
     setPage(pageName: string): void {
@@ -126,18 +137,6 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
         this.root.innerHTML = `<${tagName}></${tagName}>`;
     }
 }
-
-SUB_ROUTE_COMMAND$.pipe()
-    .and(command => command)
-    .subscribe(command => {
-        const registered = subRoutesRegistry[command!.name];
-        if (!registered || !registered.subRoute) {
-            console.log("ERROR:", `Subroute "${command!.name}" is not registered or does not have an active instance.`);
-            return;
-        }
-
-        registered.subRoute.setPage(command!.page);
-    });
 
 export function SUB_ROUTE(subRouteName: string): { SHOW_PAGE: (pageName: string) => void } {
     return {
