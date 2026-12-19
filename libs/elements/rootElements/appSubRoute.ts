@@ -133,6 +133,14 @@ export class QSI_APP_ROOT_SubRoute implements OnInit, OnDestroy, ISubRoute {
             console.error(`Page with name "${pageName}" not found in subroute "${this.name}"`);
             return;
         }
+        // Явно уничтожаем предыдущую страницу до замены innerHTML:
+        // не полагаемся только на disconnectedCallback. Предохранитель
+        // destroyElement() не даст логике выполниться дважды при удалении.
+        const previousPage = this.root.firstElementChild as RootBehavior | null;
+        if (previousPage && typeof previousPage.destroyElement === "function") {
+            previousPage.destroyElement();
+        }
+
         const tagName = page.qsi_app_tag_name;
         this.root.innerHTML = `<${tagName}></${tagName}>`;
     }
