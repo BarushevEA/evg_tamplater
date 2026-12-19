@@ -668,12 +668,17 @@ export const changeNestedValues = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_nVls.length; i++) {
         const nestedValue = rootElement.ahe_nVls[i];
-        const nestedData = handler[nestedValue.valueName];
 
-        if (nestedValue.lastData === nestedData) continue;
+        try {
+            const nestedData = handler[nestedValue.valueName];
 
-        nestedValue.textElement.innerHTML = nestedData;
-        nestedValue.lastData = nestedData;
+            if (nestedValue.lastData === nestedData) continue;
+
+            nestedValue.textElement.innerHTML = nestedData;
+            nestedValue.lastData = nestedData;
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', nestedValue.valueName, error);
+        }
     }
 };
 
@@ -682,12 +687,17 @@ export const changeBindValues = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_bndVls.length; i++) {
         const nestedValue = rootElement.ahe_bndVls[i];
-        const nestedData = handler[nestedValue.valueName];
 
-        if (nestedValue.lastData === nestedData) continue;
+        try {
+            const nestedData = handler[nestedValue.valueName];
 
-        nestedValue.textElement.textContent = nestedData;
-        nestedValue.lastData = nestedData;
+            if (nestedValue.lastData === nestedData) continue;
+
+            nestedValue.textElement.textContent = nestedData;
+            nestedValue.lastData = nestedData;
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', nestedValue.valueName, error);
+        }
     }
 };
 
@@ -696,13 +706,18 @@ export const changeSource = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_srcCms.length; i++) {
         const nestedValue = rootElement.ahe_srcCms[i];
-        const nestedData = handler[nestedValue.valueName];
-        const value = nestedData ?? "";
 
-        if (nestedValue.lastData === value) continue;
+        try {
+            const nestedData = handler[nestedValue.valueName];
+            const value = nestedData ?? "";
 
-        (<any>nestedValue.textElement).src = value;
-        nestedValue.lastData = value;
+            if (nestedValue.lastData === value) continue;
+
+            (<any>nestedValue.textElement).src = value;
+            nestedValue.lastData = value;
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', nestedValue.valueName, error);
+        }
     }
 };
 
@@ -711,13 +726,18 @@ export const changeSourceFunctions = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_srcCmsFns.length; i++) {
         const nestedValue = rootElement.ahe_srcCmsFns[i];
-        const nestedData = handler[nestedValue.valueName]();
-        const value = nestedData ?? "";
 
-        if (nestedValue.lastData === value) continue;
+        try {
+            const nestedData = handler[nestedValue.valueName]();
+            const value = nestedData ?? "";
 
-        (<any>nestedValue.textElement).src = value;
-        nestedValue.lastData = value;
+            if (nestedValue.lastData === value) continue;
+
+            (<any>nestedValue.textElement).src = value;
+            nestedValue.lastData = value;
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', nestedValue.valueName, error);
+        }
     }
 };
 
@@ -726,12 +746,17 @@ export const changeNestedFunctions = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_nFns.length; i++) {
         const nestedValue = rootElement.ahe_nFns[i];
-        const nestedData = handler[nestedValue.valueName]();
 
-        if (nestedValue.lastData === nestedData) continue;
+        try {
+            const nestedData = handler[nestedValue.valueName]();
 
-        nestedValue.textElement.innerHTML = nestedData;
-        nestedValue.lastData = nestedData;
+            if (nestedValue.lastData === nestedData) continue;
+
+            nestedValue.textElement.innerHTML = nestedData;
+            nestedValue.lastData = nestedData;
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', nestedValue.valueName, error);
+        }
     }
 };
 
@@ -740,12 +765,17 @@ export const changeBindFunctions = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_bndFns.length; i++) {
         const nestedValue = rootElement.ahe_bndFns[i];
-        const nestedData = handler[nestedValue.valueName]();
 
-        if (nestedValue.lastData === nestedData) continue;
+        try {
+            const nestedData = handler[nestedValue.valueName]();
 
-        nestedValue.textElement.textContent = nestedData;
-        nestedValue.lastData = nestedData;
+            if (nestedValue.lastData === nestedData) continue;
+
+            nestedValue.textElement.textContent = nestedData;
+            nestedValue.lastData = nestedData;
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', nestedValue.valueName, error);
+        }
     }
 };
 
@@ -754,18 +784,23 @@ export const changeIfConditions = (rootElement: RootElement): void => {
 
     for (let i = 0; i < rootElement.ahe_IfLst.length; i++) {
         const onIf = rootElement.ahe_IfLst[i];
-        let conditionData = onIf.isFunction ? !!handler[onIf.valueName]() : !!handler[onIf.valueName];
-        if (onIf.isInversion) conditionData = !conditionData;
 
-        if (conditionData === onIf.oldCondition) continue;
-        onIf.oldCondition = conditionData;
+        try {
+            let conditionData = onIf.isFunction ? !!handler[onIf.valueName]() : !!handler[onIf.valueName];
+            if (onIf.isInversion) conditionData = !conditionData;
 
-        const isContains = onIf.ifParent.contains(onIf.ifElement);
+            if (conditionData === onIf.oldCondition) continue;
+            onIf.oldCondition = conditionData;
 
-        if (conditionData) {
-            if (!isContains) appendChild(onIf.ifParent, onIf.ifElement);
-        } else {
-            if (isContains) removeElement(onIf.ifElement);
+            const isContains = onIf.ifParent.contains(onIf.ifElement);
+
+            if (conditionData) {
+                if (!isContains) appendChild(onIf.ifParent, onIf.ifElement);
+            } else {
+                if (isContains) removeElement(onIf.ifElement);
+            }
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', onIf.valueName, error);
         }
     }
 };
@@ -778,44 +813,49 @@ export const changeClsConditions = (rootElement: RootElement): void => {
 
         for (let j = 0; j < classConditions.length; j++) {
             const condition = classConditions[j];
-            let conditionData: CONDITION;
 
-            if (condition.isConditionDisabled) {
-                conditionData = CONDITION.TRUE;
-            } else {
-                let isCondition = condition.isFunction ?
-                    !!handler[condition.conditionName]() :
-                    !!handler[condition.conditionName];
+            try {
+                let conditionData: CONDITION;
 
-                if (condition.isInversion) isCondition = !isCondition;
-                conditionData = isCondition ? CONDITION.TRUE : CONDITION.FALSE;
-            }
-
-            if (conditionData === condition.oldCondition) continue;
-            condition.oldCondition = conditionData;
-            const {firstClassName, secondClassName} = condition;
-
-            if (secondClassName) {
-                if (conditionData === CONDITION.TRUE) {
-                    addClasses(element, [firstClassName]);
-                    removeClasses(element, [secondClassName]);
+                if (condition.isConditionDisabled) {
+                    conditionData = CONDITION.TRUE;
                 } else {
-                    addClasses(element, [secondClassName]);
-                    removeClasses(element, [firstClassName]);
-                }
-                continue;
-            }
+                    let isCondition = condition.isFunction ?
+                        !!handler[condition.conditionName]() :
+                        !!handler[condition.conditionName];
 
-            if (!condition.isConditionDisabled) {
-                if (conditionData === CONDITION.TRUE) {
-                    addClasses(element, [firstClassName]);
-                } else {
-                    removeClasses(element, [firstClassName]);
+                    if (condition.isInversion) isCondition = !isCondition;
+                    conditionData = isCondition ? CONDITION.TRUE : CONDITION.FALSE;
                 }
-                continue;
-            }
 
-            addClasses(element, [firstClassName]);
+                if (conditionData === condition.oldCondition) continue;
+                condition.oldCondition = conditionData;
+                const {firstClassName, secondClassName} = condition;
+
+                if (secondClassName) {
+                    if (conditionData === CONDITION.TRUE) {
+                        addClasses(element, [firstClassName]);
+                        removeClasses(element, [secondClassName]);
+                    } else {
+                        addClasses(element, [secondClassName]);
+                        removeClasses(element, [firstClassName]);
+                    }
+                    continue;
+                }
+
+                if (!condition.isConditionDisabled) {
+                    if (conditionData === CONDITION.TRUE) {
+                        addClasses(element, [firstClassName]);
+                    } else {
+                        removeClasses(element, [firstClassName]);
+                    }
+                    continue;
+                }
+
+                addClasses(element, [firstClassName]);
+            } catch (error) {
+                console.error('[Qusi] Binding update failed:', condition.conditionName, error);
+            }
         }
     }
 };
@@ -826,13 +866,18 @@ export const changeForOf = (rootElement: RootElement): void => {
 
     for (let i = 0; i < list.length; i++) {
         const forOf = list[i];
-        const elements = updateForOfChildren(
-            rootElement,
-            forOf.children,
-            handler[forOf.valueName],
-            forOf.parent,
-            forOf.template);
-        handleInjections(rootElement, elements);
+
+        try {
+            const elements = updateForOfChildren(
+                rootElement,
+                forOf.children,
+                handler[forOf.valueName],
+                forOf.parent,
+                forOf.template);
+            handleInjections(rootElement, elements);
+        } catch (error) {
+            console.error('[Qusi] Binding update failed:', forOf.valueName, error);
+        }
     }
 };
 
