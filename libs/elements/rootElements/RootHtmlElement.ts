@@ -23,6 +23,7 @@ import {
     IChannel,
     NestedValue,
     OnIf,
+    RootBehavior,
     RootElement
 } from "../../env/types";
 import {E_DATA_MARKER} from "../../enums/E_DATA_MARKER";
@@ -193,19 +194,32 @@ export function getCustomElement(options: ELEMENT_OPTIONS): CustomElementConstru
             if (this.ahe_isDestroyed) return;
             this.ahe_isDestroyed = true;
 
-            this.ahe_bfrDst$.next(true);
+            // Рекурсивно уничтожаем вложенные route-элементы ДО очистки innerHTML:
+            // их disconnectedCallback — early return, полагаться на него нельзя.
+            const nested = this.querySelectorAll(`${E_ROOT_TAG.APP_ROUTE},${E_ROOT_TAG.APP_SUB_ROUTE}`);
+            for (let i = 0; i < nested.length; i++) {
+                (<RootBehavior>nested[i]).destroyElement();
+            }
 
-            clearProperties(this);
+            // Поля ниже не инициализируются для APP_ROUTE/APP_SUB_ROUTE
+            // (constructor returns early) — обязательны guard'ы.
+            this.ahe_bfrDst$?.next(true);
 
-            this.ahe_clr.unsubscribeAll();
-            this.ahe_onAdt$.unsubscribeAll();
-            this.ahe_bfrIni$.unsubscribeAll();
-            this.ahe_bfrDst$.unsubscribeAll();
-            this.ahe_atrChd$.unsubscribeAll();
-            this.ahe_bfrDctChg$.unsubscribeAll();
-            this.ahe_onChgDtd$.unsubscribeAll();
-            this.ahe_onMsg$.unsubscribeAll();
-            this.ahe_onPChlRdy$.unsubscribeAll();
+            if (this.ahe_nFns) {
+                clearProperties(this);
+            } else {
+                this.innerHTML = "";
+            }
+
+            this.ahe_clr?.unsubscribeAll();
+            this.ahe_onAdt$?.unsubscribeAll();
+            this.ahe_bfrIni$?.unsubscribeAll();
+            this.ahe_bfrDst$?.unsubscribeAll();
+            this.ahe_atrChd$?.unsubscribeAll();
+            this.ahe_bfrDctChg$?.unsubscribeAll();
+            this.ahe_onChgDtd$?.unsubscribeAll();
+            this.ahe_onMsg$?.unsubscribeAll();
+            this.ahe_onPChlRdy$?.unsubscribeAll();
 
             if ("onDestroy" in this.ahe_cmt) this.ahe_cmt.onDestroy();
         }
