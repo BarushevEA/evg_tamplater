@@ -13,7 +13,8 @@
     "create-qusi": "node pm.js",
     "create_project": "node pm.js",
     "test": "mocha",
-    "test:unit": "mocha"
+    "test:unit": "mocha",
+    "smoke": "ts-node e2e/buildDemos.ts && mocha --config .mocharc.e2e.json"
   },
   "keywords": [
     "cli",

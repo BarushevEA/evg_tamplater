@@ -712,3 +712,39 @@ Use the `addCustomElement.js` script to integrate the distributed custom compone
 * Always use `dist.js` to prepare your component for integration.
 * Use `addCustomElement.js` within the *host* project.
 * Automatic disabling of CSS encryption ensures smooth integration.
+
+## E2E / Visual Demo Verification
+
+The framework's demos are verified end-to-end in a real browser via the
+Chrome DevTools Protocol (zero-dependency: no Playwright/Puppeteer, headless
+Chrome is launched directly from Node).
+
+### What it covers
+
+Five key demos are smoke-tested: `counter`, `todo_demo`, `perfume_store`,
+`home_organizer`, `routing_collections`. For each one the harness checks that
+the page loads over `file://`, the app tag renders with content, and the
+browser console reports zero errors. Experimental test demos are excluded.
+
+### How to run
+
+```bash
+npm run smoke
+```
+
+The script first rebuilds all five demos from source (`e2e/buildDemos.ts`
+runs `build:<name>` in each `app/<name>`), so the smoke run catches regressions
+in the current code rather than stale `builds/` artifacts. It then executes
+the e2e specs (`mocha --config .mocharc.e2e.json`).
+
+### Where the screenshots are
+
+Screenshots of each demo are saved to `tmp/e2e-screenshots/` (gitignored).
+
+### Notes
+
+* Chromium only; the Chrome binary defaults to
+  `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` and can be
+  overridden via the `CHROME_PATH` environment variable.
+* E2E specs live in `e2e/` (not `test/`) and are not picked up by the default
+  `npm test` run.
