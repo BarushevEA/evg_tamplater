@@ -105,14 +105,21 @@ Compare against the base branch determined in Step 4:
    - **Dependency impact**: If a core file (`libs/elements/rootElements/*`,
      `libs/Observables/*`, `buildTemplateHandler/*`) was modified, trace the
      impact to dependent code (apps, custom elements, other handlers)
-3. Run the affected test suite and capture the exact passing/failing counts:
+3. Run the tests and capture the exact passing/failing counts:
    ```bash
    export PATH="/Users/Yevhen.Barushev/Library/Application Support/JetBrains/WebStorm2026.3/node/versions/24.19.0/bin:$PATH"
-   npx mocha test/<Suite>.unit.test.ts
-   npx tsc --noEmit -p tsconfig.json
+   npx mocha test/<Suite>.unit.test.ts   # affected suite (mid-task check)
+   npx mocha                             # FULL suite — MANDATORY final gate
+   npx tsc --noEmit -p tsconfig.json     # mandatory final gate
    ```
    (If `node` is not at that path, search under
    `~/Library/Application Support/JetBrains/WebStorm*/node/versions/*/bin`.)
+
+   **Mandatory final gate:** the full-suite run (`npx mocha` — all suites) plus
+   `npx tsc --noEmit -p tsconfig.json` must pass before the verdict can be
+   APPROVED (mirrors the task-planner final-gate rule). The affected-suite-only
+   run is not sufficient on its own — it misses regressions in tests that
+   consume changed files indirectly (e.g. fixtures copying `app/*` build files).
 
 ### Step 6: Documentation Check
 
