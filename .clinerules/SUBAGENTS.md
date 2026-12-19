@@ -10,7 +10,7 @@ only context hygiene but also client-memory hygiene. Prefer short sessions
 (one chat = one task), pipe long command output through `head`/`tail`/`grep`,
 and read only the needed line ranges of large files.
 
-### MANDATORY DELEGATION — these two rules are NOT judgment calls
+### MANDATORY DELEGATION — these rules are NOT judgment calls
 
 Apply them mechanically, before any other decision:
 
@@ -27,8 +27,20 @@ Apply them mechanically, before any other decision:
    Execute directly ONLY when the task is a single-file edit or a pure
    question/answer that reads no files and runs no commands.
 
+3. **Research & information gathering.** Investigation is a delegable
+   activity in its own right, not a preliminary step you perform inline.
+   Whenever the goal is to gather information — reading source files to
+   understand how something works, mapping a defect or root cause, auditing
+   tests, tracing a code path, or answering "how does X work" by reading
+   code — delegate it to a read-only subagent and ask for a distilled
+   report. Do NOT read those files directly in the main conversation: raw
+   file contents stay in the context window for the rest of the session,
+   while the subagent keeps the bulk and returns only the conclusions. For
+   tracked tasks, record the subagent's conclusions in the task's `log.md`
+   so the next session can start from them instead of re-reading the sources.
+
 When in doubt, delegate — an unnecessary subagent costs far less than
-bloating the main context window. These two rules OVERRIDE the softer
+bloating the main context window. These rules OVERRIDE the softer
 thresholds in the sections below; those sections describe HOW to delegate
 well, not WHETHER to.
 
