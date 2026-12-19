@@ -16,7 +16,8 @@ evg_tamplater/
 ├── consoleHelper.js           ← interactive prompts + name normalization
 ├── package.json               ← dependencies: webpack 5, TS 5.4, babel, sass
 ├── README.md                  ← framework documentation (qsi-* attributes, routing)
-├── FINDINGS.md                ← findings and future tasks (see separate file)
+├── tmp/
+│   └── FINDINGS.md            ← findings and future tasks (see separate file)
 │
 ├── storage/
 │   └── empty_project_example/ ← REFERENCE TEMPLATE for a new project (copied by pm.js)
@@ -25,6 +26,7 @@ evg_tamplater/
 │
 ├── app/                       ← applications (generated from the template)
 ├── custom_elements/           ← reusable custom elements + csmReg.json registry
+├── e2e/                       ← CDP e2e smoke harness (npm run smoke)
 └── builds/                    ← build artifacts (index.html + JS bundle)
 ```
 
@@ -34,7 +36,7 @@ evg_tamplater/
 
 | Directory | Contents |
 |---|---|
-| `Observables/` | Reactivity: `Observable`, `OrderedObservable`, `Pipe`, `Collector`, `SubscribeObject` |
+| (npm) `evg_observable@^3.1.12` | Reactivity: `Observable`, `Collector`, pipes — external package (replaces the former `libs/Observables/`) |
 | `TickGenerator/` | Ticks/timers: `GInterval`, `GTimeout`, `GAnimationFrame`, `GMeter`, decorators |
 | `elements/` | Rendering core: `rootElements/` (appRoute, appSubRoute, qsiBind, RenderManager), `registrator/`, `routing/BrowserPath`, `AppLocalization/` |
 | `enums/` | `CONDITION`, `E_ROOT_TAG`, `E_DATA_MARKER` |
@@ -112,6 +114,11 @@ Three steps in a row (see the application's `../package.json`):
 minimal test ones — from 5 KB) that creates the entire DOM itself. `index.html` in `../builds`
 is created manually (the pipeline does not generate it).
 
+**Visual verification:** `npm run smoke` rebuilds the demo apps and drives them over the
+Chrome DevTools Protocol (zero-dependency CDP harness in `e2e/` — no Playwright), capturing
+screenshots into `tmp/e2e-screenshots/`. Mandatory after changes to the rendering core,
+build pipeline, or generators (see RULES §4).
+
 ---
 
 ## 5. Runtime flow
@@ -141,7 +148,7 @@ sends the array element to each created descendant.
   Commands: `p` (project), `cstm` (custom element), `sbs` (interactive).
 - **`cm.js`** (inside the application) — creating a component: a marker in `templateOptions.js`,
   registration in `modules.ts`, a `.ts`/`.html`/`.scss` stub. **WARNING: the template is outdated**
-  (see FINDINGS.md).
+  (see `tmp/FINDINGS.md`).
 
 ---
 
