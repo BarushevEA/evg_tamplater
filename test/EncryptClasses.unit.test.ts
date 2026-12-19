@@ -143,6 +143,19 @@ describe('EncryptClasses', () => {
         expect(result.js).to.contain(`setAttribute("class", "${alias}")`);
     });
 
+    it('replaces className += context but not className == comparison', () => {
+        encryptList.cssIncludeList.push('btn');
+        flags.flag.isJsCssProcess = true;
+        const js = `el.className += "btn"; if (el.className == "btn") {}`;
+        const result = getEncryptedObject(js, '.btn {}');
+
+        const alias = result.map['btn'];
+        // += — class-контекст: литерал заменён на псевдоним
+        expect(result.js).to.contain(`className += "${alias}"`);
+        // Сравнение (==) — не class-контекст: осталось без изменений
+        expect(result.js).to.contain('className == "btn"');
+    });
+
     it('does not replace unrelated literals outside class contexts (collateral)', () => {
         encryptList.cssIncludeList.push('module');
         flags.flag.isJsCssProcess = true;

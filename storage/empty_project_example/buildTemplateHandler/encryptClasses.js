@@ -56,10 +56,13 @@ const VALID_MARKER_VALUE_RE = /^[A-Za-z0-9_\-:? ]*$/;
 // кавычки в остатке (допущение: экранированных кавычек в значениях нет).
 const OPEN_QUOTE_RE = /(?<![\w-])(?:class|qsi-cls)\s*=\s*(['"])/g;
 
-// Ветка isJsCssProcess: контекстная замена — только явные class-контексты.
+// Ветка isJsCssProcess: контекстная замена — только явные class-контексты
+// (className = / className +=, classList, setAttribute).
 // DOM-имена свойств (className, classList, setAttribute) не минифицируются,
 // поэтому контекст в бандле надёжен. (?<![\w-]) отсекает myClassName и т.п.
-const JS_CLASS_NAME_RE = /(?<![\w-])className(\s*=\s*)(['"])([A-Za-z_][\w-]*)\2/g;
+// \+? покрывает и присваивание, и +=; сравнение (==) не матчится: после
+// первого '=' требуется кавычка, а следует второй '='.
+const JS_CLASS_NAME_RE = /(?<![\w-])className(\s*\+?=\s*)(['"])([A-Za-z_][\w-]*)\2/g;
 const JS_CLASS_LIST_RE = /(?<![\w-])classList\.(add|remove|toggle|contains)\(([^)]*)\)/g;
 const JS_SET_ATTR_RE = /(?<![\w-])setAttribute\(\s*(['"])class\1\s*,\s*(['"])([A-Za-z_][\w-]*)\2/g;
 // Целый строковый литерал (обе кавычки) — для замены аргументов classList.
@@ -198,7 +201,7 @@ function getEncryptedObject(jsFileStr, cssFileStr) {
     });
 
     // Ветка isJsCssProcess: контекстная замена литералов только в явных
-    // class-контекстах (className =, classList.add/remove/toggle/contains,
+    // class-контекстах (className = / +=, classList.add/remove/toggle/contains,
     // setAttribute("class", …)); обе кавычки. Слова из jsProcessExcludeList
     // не заменяются никогда; замена только если класс есть в map.
     if (flags.flag.isJsCssProcess) {
@@ -212,7 +215,7 @@ function getEncryptedObject(jsFileStr, cssFileStr) {
             return quote + map.get(cls) + quote;
         };
 
-        // className = "cls"
+        // className = "cls" / className += "cls"
         JS_CLASS_NAME_RE.lastIndex = 0;
         jsFileStr = jsFileStr.replace(JS_CLASS_NAME_RE, (match, eq, quote, cls) => {
             const tail = quote + cls + quote;
