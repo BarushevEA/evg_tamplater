@@ -23,17 +23,22 @@ Invoke when the user wants to:
 - Orchestrate subagent work with planning and audit
 - Handle tasks that are too large for a single subagent invocation
 
-**Priority:** When this skill is invoked, it OVERRIDES the "Plan Before Delegation"
-rule in SUBAGENTS.md. The planner-subagent approach described here replaces the
-manual prompt preparation for complex multi-step tasks. All other rules in
-SUBAGENTS.md (Task Granularity, Prompt Structure, How to Execute, Mandatory
-Workflow) still apply.
+**Priority:** This skill has the HIGHEST priority: when invoked, it OVERRIDES
+any conflicting rule in SUBAGENTS.md. In particular, the inline `cline -y`
+invocation pattern in "How to Execute a Subagent via Terminal" is replaced by
+"Task passing via file" (the nohup + poll mechanics and the one-at-a-time rule
+still apply). SUBAGENTS.md is NOT edited to match this skill — it remains the
+fallback for working directly without the skill. Non-conflicting rules
+(Task Granularity, Prompt Structure, Mandatory Workflow) still apply.
 
 ## Core concepts
 
 **Main flow** — the primary conversation that collects context, coordinates
-subagents, and verifies results. It never executes steps directly when delegation
-is triggered.
+subagents, and verifies results. It NEVER modifies source or implementation
+files itself: it only reads, coordinates, and delegates. All implementation
+work goes to executor subagents. The only files the main flow writes directly
+are orchestration bookkeeping (`log.md`, `active_tasks.md`, `epic.md`) and
+the subagent task/result files under `/tmp/`.
 
 **Planner subagent** — a stateless subagent that creates an execution plan. It
 reads the task context and produces a structured plan with steps, files, actions,
@@ -50,13 +55,15 @@ meets acceptance criteria. The audit verdict is recorded in the task's `log.md`.
 
 ```
 1. Main flow: receives task, collects context
-2. Main flow: calls planner subagent
+2. Main flow: writes the planner prompt to /tmp/subagent_task.md and calls
+   the planner subagent
    → planner writes execution plan to /tmp/execution_plan.md
 3. Main flow: reads plan, verifies structure
 4. Main flow: for each step:
-   a. Forms prompt (CONTEXT + INSTRUCTIONS for this step)
-   b. Runs executor subagent (nohup + poll; soft budget ~5 min, see
-      "Timeout & recovery")
+   a. Forms prompt (CONTEXT + INSTRUCTIONS for this step) and writes it to
+      /tmp/subagent_task.md (see "Task passing via file")
+   b. Runs executor subagent via `cline -y "$(cat /tmp/subagent_task.md)"`
+      (nohup + poll; soft budget ~5 min, see "Timeout & recovery")
    c. If success → reads result, moves to next step
    d. If stalled → calls planner again with clarifications
       ("step X is too complex, decompose into sub-steps")
@@ -93,6 +100,11 @@ The planner subagent must produce a plan in this exact structure:
 ```
 
 ## Prompt templates
+
+The templates below define the CONTENT of `/tmp/subagent_task.md`. The main
+flow fills the template, writes it to the file, and launches the subagent
+with `cline -y "$(cat /tmp/subagent_task.md)"` — never inline (see
+"Task passing via file").
 
 ### Planner prompt
 
@@ -137,6 +149,33 @@ diff-stat + verification results with exit codes + any deviations) to
 /tmp/subagent_result.md and exit.
 ```
 
+## Task passing via file (MANDATORY)
+
+This section overrides the inline invocation pattern shown in SUBAGENTS.md
+"How to Execute a Subagent via Terminal" (see Priority above).
+
+The main flow NEVER passes subagent instructions inline in the `cline -y`
+command. It always writes the full task prompt to `/tmp/subagent_task.md`
+first, then launches the subagent reading from that file:
+
+```bash
+# 1. Write the filled prompt template to /tmp/subagent_task.md (editor tool)
+# 2. Launch the subagent reading the task from the file
+nohup cline -y "$(cat /tmp/subagent_task.md)" > /tmp/subagent_run.log 2>&1 &
+```
+
+Why this is mandatory:
+- **Reliability:** inline prompts hit shell/terminal/node limits — long
+  commands get truncated, and quoting/escaping of quotes, backticks, and
+  special characters breaks the invocation. A file has no such limits.
+- **Context hygiene:** the command line stays short; the full instruction
+  text is not duplicated in command echoes and logs.
+- **Auditability:** the exact task text is preserved on disk — it can be
+  inspected or re-run after the fact.
+
+The task file is overwritten on every invocation; persistent per-step copies
+go to `tmp/epics/{epic}/tasks/{task}/subagent_reports/` (see Notes).
+
 ## Timeout & recovery
 
 - **Built-in limits:** the `cline` CLI has NO enforced timeout by default
@@ -149,7 +188,8 @@ diff-stat + verification results with exit codes + any deviations) to
 - **If a step clearly stalls** (no result file and no log progress for
   ~10 minutes):
   1. Do NOT retry the same prompt
-  2. Call planner again with clarifications:
+  2. Call planner again with clarifications (write this prompt to
+     /tmp/subagent_task.md before launch):
      ```
      [SUBAGENT]
      TASK: The following step is too complex and timed out. Decompose it into
@@ -174,7 +214,7 @@ diff-stat + verification results with exit codes + any deviations) to
 
 After all steps are completed:
 
-1. Run `task-reviewer` skill (see RULES.md §4)
+1. Run `task-reviewer` skill (see RULES.md §5)
 2. Review the subagent's verdict and findings
 3. Record the verdict in the task's `log.md` (block label `audit`)
 4. If verdict is REJECTED: fix critical/major issues and re-audit
@@ -188,4 +228,7 @@ After all steps are completed:
   tail); file + live process = not finished yet; keep polling
 - For persistent reports, copy to `tmp/epics/{epic}/tasks/{task}/subagent_reports/step_{N}.md`
 - Never run multiple `cline -y` commands in parallel (GPU contention)
-- The main flow never executes steps directly when delegation is triggered
+- The main flow never modifies source files and never executes steps directly
+  when delegation is triggered — it only reads, coordinates, and delegates
+- Subagent instructions are always passed via `/tmp/subagent_task.md`, never
+  inline in the `cline -y` command line (see "Task passing via file")
