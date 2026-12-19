@@ -1,18 +1,18 @@
 ---
 name: task-reviewer
 description: |
-  Deep code review for completed tasks. Takes a task_name argument and reviews
+  Deep code review for tasks. Takes a task_name argument and reviews
   the task's plan, execution log, implementation code, test coverage, and
   regression risk against the base branch. Use this skill whenever the user says
   "task-reviewer", "review task", "ревью задачи", "проверь задачу", "аудит задачи",
-  or wants a quality gate check on a completed task before merge. Also trigger
+  or wants a quality gate check on a task before merge. Also trigger
   when the user mentions reviewing implementation plans or checking task quality.
 user-invocable: true
 ---
 
 # Task Reviewer
 
-Review a completed task with maximum thoroughness. Your job is exclusively to find
+Review a task with maximum thoroughness. Your job is exclusively to find
 problems — another agent will fix them. Think of yourself as a strict but fair
 senior reviewer who cares deeply about code quality and stability.
 
@@ -26,9 +26,14 @@ yourself. Resolve the task folder at
 `tmp/epics/{epic-name}/tasks/{task-slug}/`; if the epic name was not provided,
 look it up in `tmp/active_tasks.md` (path resolution only, not task selection).
 
-If the task folder is not found, or its status in `active_tasks.md` is not `done`
-(the task was never executed), STOP and report this to the user instead of
+If the task folder is not found, STOP and report this to the user instead of
 reviewing something else.
+
+The review is on demand: do NOT require the task to be `done`. A task can be
+reviewed at any point once there is implementation to inspect — per RULES §1 the
+audit runs before the status reaches `done`, so gating on `done` would make the
+review unreachable. If the task has no implementation yet (status `planned`, or
+`log.md` records no work), report that there is nothing to review yet.
 
 ## Review Workflow
 
