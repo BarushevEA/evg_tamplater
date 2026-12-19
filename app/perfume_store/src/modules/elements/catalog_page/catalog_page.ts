@@ -6,7 +6,7 @@ export class Catalog_page implements OnInit, OnCreate, OnDestroy {
     name: string;
     brands: IBrand[];
     visibleProducts: IPerfume[];
-    filterLabel: string;
+    filterLabel!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

@@ -2,7 +2,7 @@ import {OnCreate, OnDestroy, OnInit, OnMessage, RootBehavior} from "../../../../
 import {ROUTE} from "../../../../../../../libs/elements/rootElements/appRoute";
 
 export class Button implements OnInit, OnCreate, OnDestroy, OnMessage {
-    name: string;
+    name!: string;
 
     constructor(readonly root: RootBehavior) {
 

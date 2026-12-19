@@ -3,8 +3,8 @@ import {IContent} from "../../../env/types";
 
 export class Contentelement implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    label: string;
-    photo: string;
+    label!: string;
+    photo!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

@@ -14,7 +14,7 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
     volume: string;
     notes: string;
     priceLabel: string;
-    private perfume: IPerfume;
+    private perfume?: IPerfume;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

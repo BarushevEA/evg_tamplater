@@ -9,11 +9,11 @@ class TaskService {
     }
 
     getCurrentTaskList(): E_TASK_LIST {
-        return currentTaskList$.getValue();
+        return currentTaskList$.getValue()!;
     }
 
     getTasks(): ITask[] {
-        return taskList$.getValue();
+        return taskList$.getValue()!;
     }
 
     getTasksByList(list: E_TASK_LIST): ITask[] {

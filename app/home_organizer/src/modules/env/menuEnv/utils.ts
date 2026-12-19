@@ -10,11 +10,11 @@ export function IsMenuFree(event: MenuEvent, owner: E_MENU_OWNER): boolean {
 }
 
 export function IsMenuShowing(): boolean {
-    return menuService$.getValue().isShow;
+    return menuService$.getValue()!.isShow;
 }
 
 export function closeMenu() {
-    const event = menuService$.getValue();
+    const event = menuService$.getValue()!;
     if (!event.isShow) return;
 
     event.isShow = false;
@@ -25,7 +25,7 @@ export function closeMenu() {
 }
 
 export function openMenu(owner: E_MENU_OWNER): boolean {
-    const event = menuService$.getValue();
+    const event = menuService$.getValue()!;
     if (!IsMenuFree(event, owner)) return false;
 
     event.isShow = true;
@@ -41,7 +41,7 @@ export function clickMenuItem(owner: E_MENU_OWNER, itemName: string): void {
     if (owner === E_MENU_OWNER.SETTINGS && itemName === E_SETTINGS.LANGUAGE) return;
     closeMenu();
 
-    const event = menuService$.getValue();
+    const event = menuService$.getValue()!;
     event.item = itemName;
     event.owner = owner;
     event.menuAction = E_MENU_ACTION.ITEM_CLICK;

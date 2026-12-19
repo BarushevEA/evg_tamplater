@@ -6,10 +6,10 @@ export class Current_date implements OnInit, OnCreate, OnDestroy {
     name: string;
     timer: any;
     separator: string;
-    isShowSecondSeparator: boolean;
-    date: string;
-    time: string;
-    second: string;
+    isShowSecondSeparator!: boolean;
+    date!: string;
+    time!: string;
+    second!: string;
 
     constructor(root: RootBehavior) {
         this.root = root;

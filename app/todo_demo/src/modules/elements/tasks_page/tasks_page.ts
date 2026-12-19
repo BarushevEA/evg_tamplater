@@ -5,8 +5,8 @@ import {taskList$, TODO_SERVICE} from "../../services/todoService";
 export class Tasks_page implements OnInit, OnCreate, OnDestroy {
     name: string;
     tasks: ITask[];
-    stats: string;
-    inputField: HTMLInputElement;
+    stats!: string;
+    inputField!: HTMLInputElement;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

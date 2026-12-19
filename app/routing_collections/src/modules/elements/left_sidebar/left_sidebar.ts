@@ -19,7 +19,7 @@ export class Left_sidebar implements OnInit, OnCreate, OnDestroy, OnMessage {
     }
 
     onInit(): void {
-        this.setButtons(ROUTE_COMMAND$.getValue());
+        this.setButtons(ROUTE_COMMAND$.getValue() ?? "");
 
         ROUTE_COMMAND$.subscribe(command => {
             this.setButtons(command);

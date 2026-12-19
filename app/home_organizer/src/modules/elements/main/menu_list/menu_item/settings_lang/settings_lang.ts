@@ -5,7 +5,7 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../../..
 export class Settings_lang implements OnInit, OnCreate, OnDestroy {
     readonly root;
     name: string;
-    localeTxt: LOCATION;
+    localeTxt!: LOCATION;
 
     constructor(root: RootBehavior) {
         this.root = root;

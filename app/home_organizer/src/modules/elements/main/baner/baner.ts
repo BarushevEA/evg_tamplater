@@ -8,9 +8,9 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../../li
 export class Baner implements OnInit, OnCreate, OnDestroy {
     readonly root;
     name: string;
-    selectedSum: ILocalizedText;
-    selectedSumTxt: string;
-    selectedTasksSum: string;
+    selectedSum!: ILocalizedText;
+    selectedSumTxt!: string;
+    selectedTasksSum!: string;
 
     constructor(root: RootBehavior) {
         this.root = root;

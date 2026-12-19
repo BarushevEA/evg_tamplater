@@ -7,8 +7,8 @@ import {CART_SERVICE, cartItems$} from "../../services/cartService";
 export class Cart_page implements OnInit, OnCreate, OnDestroy {
     name: string;
     items: ICartItem[];
-    totalLabel: string;
-    isEmpty: boolean;
+    totalLabel!: string;
+    isEmpty!: boolean;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

@@ -3,8 +3,8 @@ import {IChannel, OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../.
 export class Main implements OnInit, OnCreate, OnDestroy {
     readonly root: RootBehavior;
     name: string;
-    taskList: HTMLElement;
-    taskListChanel: IChannel;
+    taskList!: HTMLElement;
+    taskListChanel!: IChannel;
 
     // isMenuShow: boolean = menuService$.getValue().isShow;
 
@@ -28,6 +28,6 @@ export class Main implements OnInit, OnCreate, OnDestroy {
     }
 
     private initTaskListChanel(): void {
-        this.taskListChanel = this.root.getChannel(this.taskList);
+        this.taskListChanel = this.root.getChannel(this.taskList)!;
     }
 }

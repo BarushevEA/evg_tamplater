@@ -12,7 +12,7 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy {
     priceLabel: string;
     quantity: number;
     lineTotal: string;
-    private perfumeId: string;
+    private perfumeId?: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

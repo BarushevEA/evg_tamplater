@@ -9,9 +9,9 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../../li
 
 export class Choice implements OnInit, OnCreate, OnDestroy {
     readonly root: RootBehavior;
-    name: string;
-    taskName: string;
-    currentLocalizedText: ILocalizedText;
+    name!: string;
+    taskName!: string;
+    currentLocalizedText!: ILocalizedText;
 
     constructor(root: RootBehavior) {
         this.root = root;

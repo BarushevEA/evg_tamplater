@@ -10,8 +10,8 @@ export class AppRoot implements OnInit, OnCreate, OnDestroy {
     readonly root: RootBehavior;
     name: string;
 
-    main: HTMLElement;
-    mainChanel: IChannel;
+    main!: HTMLElement;
+    mainChanel!: IChannel;
 
     constructor(root: RootBehavior) {
         this.root = root;
@@ -39,7 +39,7 @@ export class AppRoot implements OnInit, OnCreate, OnDestroy {
     }
 
     private initMainChanel(): void {
-        this.mainChanel = this.root.getChannel(this.main);
+        this.mainChanel = this.root.getChannel(this.main)!;
     }
 
     private handleMenuEvents() {

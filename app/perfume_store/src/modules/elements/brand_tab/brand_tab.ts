@@ -6,7 +6,7 @@ export class Brand_tab implements OnInit, OnCreate, OnDestroy {
     name: string;
     brandName: string;
     isActive: boolean;
-    private brand: IBrand;
+    private brand?: IBrand;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

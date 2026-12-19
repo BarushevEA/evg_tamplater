@@ -8,7 +8,7 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../../..
 export class Menu_item implements OnInit, OnCreate, OnDestroy {
     readonly root;
     name: string;
-    text: string;
+    text!: string;
     currentLang: string;
     owner: E_MENU_OWNER;
     setting: string;
@@ -18,7 +18,7 @@ export class Menu_item implements OnInit, OnCreate, OnDestroy {
     constructor(root: RootBehavior) {
         this.root = root;
         this.name = root.tagName;
-        this.currentLang = location$.getValue();
+        this.currentLang = location$.getValue()!;
         this.owner = E_MENU_OWNER.NULL;
         this.setting = "";
         this.langList = LANG_LIST;

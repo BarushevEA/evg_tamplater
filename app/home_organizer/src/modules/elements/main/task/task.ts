@@ -9,40 +9,40 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../../li
 export class Task implements OnInit, OnCreate, OnDestroy, ITask {
     readonly root;
     readonly tagName: string;
-    readonly hover: HTMLElement;
-    isEditMode: boolean;
+    readonly hover!: HTMLElement;
+    isEditMode!: boolean;
 
-    comment: ILocalizedText;
-    commentTxt: string;
-    commentFieldTxt: string;
+    comment!: ILocalizedText;
+    commentTxt!: string;
+    commentFieldTxt!: string;
 
-    cost: number;
-    costFieldTxt: string;
+    cost!: number;
+    costFieldTxt!: string;
 
-    count: number;
-    countFieldTxt: string;
+    count!: number;
+    countFieldTxt!: string;
 
-    description: ILocalizedText;
-    descriptionTxt: string;
-    descriptionFieldTxt: string;
+    description!: ILocalizedText;
+    descriptionTxt!: string;
+    descriptionFieldTxt!: string;
 
-    name: ILocalizedText;
-    nameTxt: string;
-    nameFieldTxt: string;
+    name!: ILocalizedText;
+    nameTxt!: string;
+    nameFieldTxt!: string;
 
-    price: number;
-    priceFieldTxt: string;
+    price!: number;
+    priceFieldTxt!: string;
 
-    type: E_TASK_TYPE;
-    typeFieldTxt: string;
+    type!: E_TASK_TYPE;
+    typeFieldTxt!: string;
 
-    id: string;
-    isFail: boolean;
-    isFavorite: boolean;
-    isSelected: boolean;
+    id!: string;
+    isFail!: boolean;
+    isFavorite!: boolean;
+    isSelected!: boolean;
 
-    startDate: number;
-    endDate: number;
+    startDate!: number;
+    endDate!: number;
 
     constructor(root: RootBehavior) {
         this.root = root;
@@ -53,8 +53,8 @@ export class Task implements OnInit, OnCreate, OnDestroy, ITask {
 
     onCreate(): void {
         this.root
-            .onMessage$()
-            .subscribe((data: ITask) => {
+            .onMessage$<ITask>()
+            .subscribe(data => {
                 for (const dataKey in data) {
                     (<any>this)[dataKey] = (<any>data)[dataKey];
                 }
