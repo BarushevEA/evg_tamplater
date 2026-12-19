@@ -5,7 +5,7 @@ export class Row implements OnInit, OnCreate, OnDestroy {
     readonly root;
     name: string;
     cells: CELL[];
-    id: number;
+    id!: number;
 
     constructor(root: RootBehavior) {
         this.root = root;

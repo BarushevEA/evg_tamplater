@@ -15,7 +15,7 @@ runWhenDocumentReady(() => {
 
     document.body.appendChild(iframe);
 
-    let iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+    let iframeDocument = iframe.contentDocument || iframe.contentWindow!.document;
     iframeDocument.open();
     iframeDocument.write(`<body><script>${content}</script></body>`);
     iframeDocument.close();

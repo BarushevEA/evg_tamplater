@@ -2,7 +2,7 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../libs/
 
 export class Child4 implements OnInit, OnCreate, OnDestroy {
     name: string;
-    message: string;
+    message!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -11,7 +11,7 @@ export class Child4 implements OnInit, OnCreate, OnDestroy {
     onCreate(): void {
         this.root.collect(
             this.root.onMessage$<string>()
-                .pipe()
+                .pipe()!
                 .and(msg => !!msg)
                 .subscribe((msg: string) => {
                     console.log(msg);

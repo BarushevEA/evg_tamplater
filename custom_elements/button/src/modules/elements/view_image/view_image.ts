@@ -9,11 +9,11 @@ import {getDefaultStyles, setImage, setText} from "../../env/utils";
 // Component tag example: <app-view_image></app-view_image>
 export class View_image implements OnInit, OnCreate, OnDestroy, OnMessage, ButtonComponent {
     name: string;
-    text: string;
-    textElement: HTMLElement;
-    image: string;
-    imageElement: HTMLImageElement;
-    id: string;
+    text!: string;
+    textElement!: HTMLElement;
+    image!: string;
+    imageElement!: HTMLImageElement;
+    id!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -41,7 +41,7 @@ export class View_image implements OnInit, OnCreate, OnDestroy, OnMessage, Butto
                 })
                 .subscribe(buttonOption => {
                     this.setButtonOption(buttonOption);
-                    this.text = buttonOption.text;
+                    this.text = buttonOption.text ?? "";
                     this.root.detectChanges();
                 })
         );
@@ -62,7 +62,7 @@ export class View_image implements OnInit, OnCreate, OnDestroy, OnMessage, Butto
     }
 
     private setGeneralStyle(): void {
-        const baseOption = buttonService$.getValue();
+        const baseOption = buttonService$.getValue()!;
 
         setText(this, IMAGE_DEFAULT_STYLES, baseOption, true);
         setImage(this, IMAGE_DEFAULT_STYLES, baseOption, true);

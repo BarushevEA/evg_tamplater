@@ -42,7 +42,7 @@ class Injector implements IInject {
     }
 
     injectToId(id: string): ITableWaiter {
-        return this.injectToElement(AppDocument.getElementById(id));
+        return this.injectToElement(AppDocument.getElementById(id)!);
     }
 }
 
@@ -92,7 +92,7 @@ class TableWaiter implements ITableWaiter {
 
 class TableExecutor implements ITableExecutor {
     table: OptionsCollector;
-    cellListener: (cell: CellId) => void;
+    cellListener!: (cell: CellId) => void;
 
     constructor(table: OptionsCollector) {
         this.table = table;

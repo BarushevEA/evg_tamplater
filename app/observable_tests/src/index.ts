@@ -78,11 +78,11 @@ const blondAndBlack = (person: Person) => {
 // Apply the filters to men$ and women$
 men$.addFilter()
     .allOf(personValidationFilters)
-    .filter(menFilter);
+    .and(menFilter);
 
 women$.addFilter()
     .allOf(personValidationFilters)
-    .filter(womenFilter);
+    .and(womenFilter);
 
 // Subscribe the callback function to the created Observables
 men$.pipe()

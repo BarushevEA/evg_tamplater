@@ -7,9 +7,9 @@ import {parseCssBlock} from "../../../../../libs/utils/cssParser";
 
 export class AppRoot implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    buttons: ButtonOptions<TYPE.BUTTON>[];
-    images: ButtonOptions<TYPE.IMAGE>[];
-    separateButton: IChannel;
+    buttons!: ButtonOptions<TYPE.BUTTON>[];
+    images!: ButtonOptions<TYPE.IMAGE>[];
+    separateButton!: IChannel;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

@@ -2,7 +2,7 @@ import {OnCreate, OnDestroy, OnInit, OnMessage, RootBehavior} from "../../../../
 
 export class Child1 implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    message: string;
+    message!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

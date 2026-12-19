@@ -3,7 +3,7 @@ import {ButtonBaseStateStyles, ButtonComponent, ButtonOptions} from "./types";
 import {TYPE} from "../../settings/subRoutesEnums";
 import {BUTTON_DEFAULT_STYLES, IMAGE_DEFAULT_STYLES} from "./variables";
 
-export function setStyle(element: HTMLElement, style: Partial<CSSStyleDeclaration>): void {
+export function setStyle(element: HTMLElement, style?: Partial<CSSStyleDeclaration>): void {
     if (!element) {
         log("setStyle ERROR: element is not defined!");
         return;

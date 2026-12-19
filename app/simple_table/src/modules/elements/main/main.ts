@@ -4,13 +4,13 @@ import {IChannel, OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../.
 export class Main implements OnCreate, OnInit, OnDestroy {
     readonly root: RootBehavior;
     name: string;
-    header: HTMLElement;
-    body: HTMLElement;
-    footer: HTMLElement;
+    header!: HTMLElement;
+    body!: HTMLElement;
+    footer!: HTMLElement;
 
-    headerChanel: IChannel;
-    bodyChanel: IChannel;
-    footerChanel: IChannel;
+    headerChanel!: IChannel;
+    bodyChanel!: IChannel;
+    footerChanel!: IChannel;
 
     constructor(root: RootBehavior) {
         this.root = root;
@@ -47,15 +47,15 @@ export class Main implements OnCreate, OnInit, OnDestroy {
     }
 
     private initHeaderChanel() {
-        this.headerChanel = this.root.getChannel(this.header);
+        this.headerChanel = this.root.getChannel(this.header)!;
     }
 
     private initBodyChanel() {
-        this.bodyChanel = this.root.getChannel(this.body);
+        this.bodyChanel = this.root.getChannel(this.body)!;
     }
 
     private initFooterChanel() {
-        this.footerChanel = this.root.getChannel(this.footer);
+        this.footerChanel = this.root.getChannel(this.footer)!;
     }
 
     onDestroy(): void {

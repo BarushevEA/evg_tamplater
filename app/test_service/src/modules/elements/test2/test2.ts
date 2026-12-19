@@ -30,7 +30,7 @@ export class Test2 implements OnInit, OnCreate, OnDestroy {
                 .pipe()
                 .and(msg => msg && (msg.id === this.id))
                 .subscribe(msg => {
-                    this.testData2 = msg.payload;
+                    this.testData2 = msg!.payload;
                     this.root.detectChanges();
                 })
         );

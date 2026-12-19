@@ -6,7 +6,7 @@ export class AppRoot implements OnInit, OnCreate {
     readonly root: RootBehavior;
     name: string;
     isShowMain = true;
-    main: HTMLElement;
+    main!: HTMLElement;
 
     constructor(root: RootBehavior) {
         this.root = root;

@@ -8,10 +8,10 @@ import {getDefaultStyles, setStyle} from "../../env/utils";
 // Component tag example: <app-container></app-container>
 export class Container implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    container: HTMLElement;
-    id: string;
-    callback: () => void;
-    isButton: boolean;
+    container!: HTMLElement;
+    id!: string;
+    callback?: () => void;
+    isButton!: boolean;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -88,7 +88,7 @@ export class Container implements OnInit, OnCreate, OnDestroy, OnMessage {
     }
 
     private setGeneralStyle(): void {
-        const baseOption = buttonService$.getValue();
+        const baseOption = buttonService$.getValue()!;
         const {defaultStyles, error} = getDefaultStyles(<any>this, baseOption);
         if (error) {
             log(error);

@@ -3,8 +3,8 @@ import {log} from "../../../../../../libs/utils/utils";
 
 export class Main implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    div: HTMLDivElement;
-    image: string;
+    div!: HTMLDivElement;
+    image!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

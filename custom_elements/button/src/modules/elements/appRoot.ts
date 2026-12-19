@@ -6,8 +6,8 @@ import {generateId} from "../../../../../libs/utils/idGenerator";
 
 export class AppRoot implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    currentPage: TYPE;
-    id: string;
+    currentPage!: TYPE;
+    id!: string;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -16,7 +16,7 @@ export class AppRoot implements OnInit, OnCreate, OnDestroy, OnMessage {
     onMessage(message: ButtonOptions<TYPE>): void {
         message.id = this.id;
         buttonService$.next(message);
-        this.currentPage = buttonService$.getValue().type;
+        this.currentPage = buttonService$.getValue()!.type;
     }
 
     onCreate(): void {

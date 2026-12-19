@@ -6,10 +6,10 @@ import {IChannel, OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../.
 export class AppRoot implements OnInit, OnCreate, OnDestroy, OptionsCollector {
     readonly root: RootBehavior;
     name: string;
-    main: HTMLElement;
+    main!: HTMLElement;
     tableName: string;
 
-    mainChanel: IChannel;
+    mainChanel!: IChannel;
 
     constructor(root: RootBehavior) {
         this.root = root;
@@ -26,7 +26,7 @@ export class AppRoot implements OnInit, OnCreate, OnDestroy, OptionsCollector {
     }
 
     private handleMainChanel() {
-        this.mainChanel = this.root.getChannel(this.main);
+        this.mainChanel = this.root.getChannel(this.main)!;
     }
 
     onDestroy(): void {

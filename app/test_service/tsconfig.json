@@ -10,7 +10,8 @@
     "noImplicitAny": true,
     "declaration": false,
     "target": "ES2020",
-    "strict": false,
+    "strict": true,
+    "skipLibCheck": true,
     "lib": [
       "es2021",
       "dom"

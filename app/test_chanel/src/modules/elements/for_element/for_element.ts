@@ -2,12 +2,12 @@ import {IStudent} from "../../env/types";
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../libs/env/types";
 
 export class For_element implements OnInit, OnCreate, OnDestroy {
-    photo: string;
-    name: string;
-    age: number;
-    isStudying: boolean;
-    class: string;
-    school: string;
+    photo!: string;
+    name!: string;
+    age!: number;
+    isStudying!: boolean;
+    class!: string;
+    school!: string;
 
     constructor(readonly root: RootBehavior) {
 
@@ -16,7 +16,7 @@ export class For_element implements OnInit, OnCreate, OnDestroy {
     onCreate(): void {
         this.root.collect(
             this.root.onMessage$<IStudent>()
-                .pipe()
+                .pipe()!
                 .and(msg => !!msg)
                 .subscribe((msg: IStudent) => {
                     this.setStudent(msg);

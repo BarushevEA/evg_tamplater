@@ -4,7 +4,7 @@ import {log} from "../../../../../../libs/utils/utils";
 // Component tag example: <app-main></app-main>
 export class Main implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
-    customElementChannel: IChannel;
+    customElementChannel!: IChannel;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;

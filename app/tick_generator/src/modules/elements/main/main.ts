@@ -1,34 +1,37 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../libs/env/types";
-import {GAnimationFrame, getDefaultMeasureMeter, Measure, TickCounter} from "../../../../../../libs/TickGenerator";
+import {GAnimationFrame, getDefaultMeasureMeter, Measure} from "../../../../../../libs/TickGenerator";
 import {IMeter} from "../../../../../../libs/TickGenerator/Types";
 import {EState} from "../../../../../../libs/TickGenerator/Env";
+import {ISubscriptionLike} from "evg_observable";
 
 export class Main implements OnInit, OnCreate, OnDestroy {
-    name: string;
-    fpsCounter: number;
-    fpsTxt: string;
-    animationFrame: GAnimationFrame;
-    animationCounter: TickCounter;
-    meter: IMeter;
-    isStop: boolean;
+    name!: string;
+    fpsCounter!: number;
+    fpsTxt!: string;
+    animationFrame!: GAnimationFrame;
+    private innerTicks = 0;
+    private fpsTimer: ReturnType<typeof setInterval> | null = null;
+    private processSubscriber: ISubscriptionLike | undefined;
+    meter!: IMeter;
+    isStop!: boolean;
     animationState: any;
-    chosenFps: number;
+    chosenFps!: number;
     runningSting = "-----------[TEST-FPS-PROCESSING]-----------";
     strArr: string[] = this.runningSting.split("");
 
-    metricName: string;
-    metricSeconds: string;
-    metricSecondsMin: string;
-    metricSecondsMax: string;
-    metricSecondsAvg: string;
-    metricMinutes: string;
-    metricMinutesMin: string;
-    metricMinutesMax: string;
-    metricMinutesAvg: string;
-    metricHours: string;
-    metricHoursMin: string;
-    metricHoursMax: string;
-    metricHoursAvg: string;
+    metricName!: string;
+    metricSeconds!: string;
+    metricSecondsMin!: string;
+    metricSecondsMax!: string;
+    metricSecondsAvg!: string;
+    metricMinutes!: string;
+    metricMinutesMin!: string;
+    metricMinutesMax!: string;
+    metricMinutesAvg!: string;
+    metricHours!: string;
+    metricHoursMin!: string;
+    metricHoursMax!: string;
+    metricHoursAvg!: string;
 
     constructor(readonly root: RootBehavior) {
         this.init(root);
@@ -45,19 +48,15 @@ export class Main implements OnInit, OnCreate, OnDestroy {
 
         this.animationFrame.setDefault();
         this.animationFrame.subscribeOnState((state) => this.showText(state));
-        this.animationCounter.subscribe(fps => {
-            this.showFps(fps);
-            this.showMetrics();
-        });
 
         this.animationFrame.start();
-        this.animationCounter.start();
+        this.startFpsCounting();
     }
 
     @Measure()
     onDestroy(): void {
         this.animationFrame.stop();
-        this.animationCounter.stop();
+        this.stopFpsCounting();
     }
 
     @Measure()
@@ -75,14 +74,14 @@ export class Main implements OnInit, OnCreate, OnDestroy {
     @Measure()
     start(): void {
         this.animationFrame.start();
-        this.animationCounter.start();
+        this.startFpsCounting();
         this.meter.start();
     }
 
     @Measure()
     stop(): void {
         this.animationFrame.stop();
-        this.animationCounter.stop();
+        this.stopFpsCounting();
         this.meter.stop();
         this.showFps(0);
         console.log(this.meter.getAll());
@@ -102,12 +101,38 @@ export class Main implements OnInit, OnCreate, OnDestroy {
         this.fpsCounter = 0;
         this.fpsTxt = "";
         this.animationFrame = new GAnimationFrame();
-        this.animationCounter = new TickCounter(this.animationFrame);
         this.meter = getDefaultMeasureMeter();
         this.isStop = true;
         this.animationState = "";
         this.chosenFps = 60;
         this.addMetrics();
+    }
+
+    // Counts animation frames per 1-second period and reports the rate as FPS,
+    // replicating the semantics of the removed TickCounter class.
+    private startFpsCounting(): void {
+        this.stopFpsCounting();
+
+        this.processSubscriber = this.animationFrame.subscribeOnProcess(() => {
+            this.innerTicks++;
+        });
+
+        this.fpsTimer = setInterval(() => {
+            const fps = this.innerTicks;
+            this.innerTicks = 0;
+            this.showFps(fps);
+            this.showMetrics();
+        }, 1000);
+    }
+
+    private stopFpsCounting(): void {
+        if (this.fpsTimer) {
+            clearInterval(this.fpsTimer);
+            this.fpsTimer = null;
+        }
+        this.processSubscriber?.unsubscribe();
+        this.processSubscriber = undefined;
+        this.innerTicks = 0;
     }
 
     private addMetrics() {
@@ -144,7 +169,7 @@ export class Main implements OnInit, OnCreate, OnDestroy {
         this.animationState = state;
 
         const str = this.strArr.shift();
-        this.strArr.push(str);
+        this.strArr.push(str!);
 
         this.runningSting = this.strArr.join("");
         this.root.detectChanges();

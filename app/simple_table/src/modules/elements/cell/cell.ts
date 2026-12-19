@@ -7,10 +7,10 @@ export class Cell implements OnInit, OnCreate, OnDestroy {
     readonly root;
     name: string;
     data: string;
-    input: HTMLElement;
+    input!: HTMLElement;
     isEdit: boolean;
-    id: CellId;
-    isEditDisabled: boolean;
+    id!: CellId;
+    isEditDisabled!: boolean;
 
     constructor(root: RootBehavior) {
         this.root = root;

@@ -1,7 +1,7 @@
 import {COMMAND_TEST2, IMsg} from "../env/types";
 import {chanelOutput$} from "./service";
 
-export function handlerTest2(msg: IMsg) {
+export function handlerTest2(msg: NonNullable<IMsg>) {
     if (msg.command === COMMAND_TEST2.GET_CAR) {
         chanelOutput$.next({
             id: msg.id,
