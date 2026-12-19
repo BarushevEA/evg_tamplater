@@ -12,7 +12,7 @@ audit step:
 planned → in-progress (task-planner: resume from plan_v{N}.md + log.md)
         → implemented (subagent-orchestrator: plan + execute via subagents)
         → verified    (all acceptance criteria checked, tests + tsc pass)
-        → audit       (task-reviewer via subagent — MANDATORY, see §4)
+        → audit       (task-reviewer via subagent — MANDATORY, see §5)
         → done        (verdict APPROVED)
         → fix-and-reaudit (verdict REJECTED: fix critical/major, audit again)
 ```
@@ -44,7 +44,32 @@ the tail of `log.md`, and append to `log.md` after each logical block.
 This ensures context hygiene and keeps the main conversation focused on
 orchestration rather than implementation details.
 
-## 4. Reviewing tasks
+## 4. Visual verification of demos
+
+After any change that can affect demo rendering or the build pipeline, run
+`npm run smoke` before declaring the task verified — visual verification of the
+demos is a mandatory part of the `verified` step (§1), not a one-off manual run.
+The smoke runner rebuilds the demo apps and drives them over the Chrome DevTools
+Protocol (zero-dependency CDP harness — no Playwright), capturing screenshots
+into `tmp/e2e-screenshots/`.
+
+Run `npm run smoke` when the change touches:
+- `libs/elements/` (rendering core)
+- `app/*/buildTemplateHandler/` (HTML/CSS build pipeline)
+- `app/*/cm.js` (component generator)
+- `pm.js` (project generator)
+- `storage/empty_project_example/` (project template)
+- any `app/*/src/` (demo sources)
+
+It can be skipped only for changes that cannot affect runtime or the build:
+documentation-only edits (`*.md`), test-only edits (`test/`), and other changes
+outside the runtime/build paths listed above.
+
+If the smoke run fails, do NOT declare the task finished: fix the regression or
+report the failure to the user explicitly. The screenshots in
+`tmp/e2e-screenshots/` are the evidence artifacts of a successful run.
+
+## 5. Reviewing tasks
 
 After a task is completed (all acceptance criteria met and verified), it is
 MANDATORY to run a task review through a subagent and inspect its findings
