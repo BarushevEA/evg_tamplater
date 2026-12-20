@@ -179,6 +179,76 @@ describe('BuildPipeline', () => {
         });
     });
 
+    describe('templateHandler with replacement patterns', () => {
+        const ORIGINAL_ROOT_HTML = readFileSync(FIXTURE_ROOT_HTML, 'utf8');
+
+        before(() => {
+            resetFixture();
+            writeFileSync(FIXTURE_ROOT_HTML, "<div class=\"p\">$& $' $` $1</div>\n");
+            runScript('templateHandler.js');
+        });
+
+        after(() => {
+            writeFileSync(FIXTURE_ROOT_HTML, ORIGINAL_ROOT_HTML);
+        });
+
+        it('injects $&/$\'/$`/$1 patterns byte-for-byte (no replacement-pattern interpretation)', () => {
+            const bundle = readBundle();
+            // getStringFromFile rewrites ' -> &#39;, so $' appears as $&#39;.
+            // With String.replace, $& would expand to the marker itself, $' to the
+            // text after the marker and $` to the text before it — none of that here.
+            expect(bundle).to.contain("<div class='p'>$& $&#39; $` $1</div>");
+        });
+    });
+
+    describe('cssHandler quote-aware stripping', () => {
+        const STYLE_SCSS_PATH = path.join(FIXTURE_APP, 'src', 'modules', 'css', 'style.scss');
+        const ORIGINAL_STYLE_SCSS = readFileSync(STYLE_SCSS_PATH, 'utf8');
+
+        before(() => {
+            resetFixture();
+            patchFlags(false);
+            writeFileSync(
+                STYLE_SCSS_PATH,
+                '.widget {\n' +
+                '  content: "a  b";\n' +
+                '  color: red;\n' +
+                '}\n' +
+                '\n' +
+                '.btn::after {\n' +
+                '  content: \'say "hi"  ok\';\n' +
+                '}\n' +
+                '\n' +
+                '.quote {\n' +
+                '  content: "test \\"quoted\\"";\n' +
+                '}\n',
+            );
+            runScript('templateHandler.js');
+            runScript('cssHandler.js');
+        });
+
+        after(() => {
+            writeFileSync(STYLE_SCSS_PATH, ORIGINAL_STYLE_SCSS);
+        });
+
+        it('preserves quoted content: quotes, escapes and inner double spaces survive', () => {
+            const bundle = readBundle();
+            // Double-quoted value with inner double spaces — untouched.
+            expect(bundle).to.contain('content: "a  b"');
+            // Single-quoted value (sass keeps single quotes when content has ").
+            expect(bundle).to.contain('content: \'say "hi"  ok\'');
+            // Escaped quotes: sass unescapes to 'test "quoted"', quotes preserved.
+            expect(bundle).to.contain("'test \"quoted\"'");
+        });
+
+        it('still strips newlines and double spaces outside quotes', () => {
+            const bundle = readBundle();
+            expect(bundle).to.not.contain('\n');
+            expect(bundle).to.contain('.widget');
+            expect(bundle).to.contain('.btn');
+        });
+    });
+
     describe('utils.getSymbols', () => {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const {getSymbols} = require('../app/counter/buildTemplateHandler/utils');

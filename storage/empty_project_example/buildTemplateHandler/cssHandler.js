@@ -12,10 +12,10 @@ const buildFilePath = env.getBuildFilePath();
 
 function handleCssStr(cssFileStr) {
     cssFileStr = cssFileStr.replaceAll("/*# sourceMappingURL=style.css.map */", "")
-        .replaceAll("\r", "")
-        .replaceAll("\n", "")
-        .replaceAll("  ", "")
-        .replaceAll("\"", "'");
+        .replaceAll("\r", "");
+    // Минификация (удаление \n и двойных пробелов) только вне кавычек,
+    // чтобы не ломать content:"..." и строковые значения. Кавычки не переписываем.
+    cssFileStr = stripOutsideQuotes(cssFileStr);
 
     fs.readFile(buildFilePath, (error, data) => {
         handleError(error);
@@ -43,7 +43,8 @@ function handleCssStr(cssFileStr) {
             console.log("==> CSS ENCRYPTION FINISH", `${Date.now() - startTime} ms.`);
         }
 
-        jsFileStr = jsFileStr.replace(options.CSS_Marker, cssFileStr);
+        // split/join вместо replace: replace интерпретирует $&/$'/$`/$1-$9 в строке замены
+        jsFileStr = jsFileStr.split(options.CSS_Marker).join(cssFileStr);
 
         fs.writeFile(buildFilePath, jsFileStr, function (error) {
             handleError(error);
@@ -80,4 +81,37 @@ function handleError(error) {
     if (error) {
         throw error;
     }
+}
+
+// Удаляет \n и двойные пробелы только вне кавыченных строк ('...' и "..."),
+// поддерживая escape-последовательности. Кавычки и их содержимое не трогаются.
+function stripOutsideQuotes(cssStr) {
+    let result = "";
+    let quote = null; // null | "'" | "\""
+    for (let i = 0; i < cssStr.length; i++) {
+        const ch = cssStr[i];
+        if (quote) {
+            result += ch;
+            if (ch === "\\") {
+                // Сохраняем escape-последовательность целиком
+                if (i + 1 < cssStr.length) {
+                    result += cssStr[i + 1];
+                    i++;
+                }
+            } else if (ch === quote) {
+                quote = null;
+            }
+        } else if (ch === "'" || ch === "\"") {
+            quote = ch;
+            result += ch;
+        } else if (ch === "\n") {
+            // пропускаем перевод строки
+        } else if (ch === " " && cssStr[i + 1] === " ") {
+            // пропускаем пару пробелов (аналог replaceAll("  ", ""))
+            i++;
+        } else {
+            result += ch;
+        }
+    }
+    return result;
 }

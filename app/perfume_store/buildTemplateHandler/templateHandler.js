@@ -27,7 +27,8 @@ fs.readFile(buildFilePath, (error, data) => {
         const fileName = htmlTemplates[templateMarker];
         const templatePath = env.getTemplatePath(fileName);
         const templateStr = getStringFromFile(templatePath);
-        jsFileStr = jsFileStr.replace(templateMarker, templateStr);
+        // split/join вместо replace: replace интерпретирует $&/$'/$`/$1-$9 в строке замены
+        jsFileStr = jsFileStr.split(templateMarker).join(templateStr);
     }
 
     fs.writeFile(buildFilePath, jsFileStr, (error) => handleError(error));
