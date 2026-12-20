@@ -27,17 +27,39 @@ Apply them mechanically, before any other decision:
    Execute directly ONLY when the task is a single-file edit or a pure
    question/answer that reads no files and runs no commands.
 
-3. **Research & information gathering.** Investigation is a delegable
-   activity in its own right, not a preliminary step you perform inline.
-   Whenever the goal is to gather information — reading source files to
-   understand how something works, mapping a defect or root cause, auditing
-   tests, tracing a code path, or answering "how does X work" by reading
-   code — delegate it to a read-only subagent and ask for a distilled
-   report. Do NOT read those files directly in the main conversation: raw
-   file contents stay in the context window for the rest of the session,
-   while the subagent keeps the bulk and returns only the conclusions. For
-   tracked tasks, record the subagent's conclusions in the task's `log.md`
+3. **Research & information gathering — including "small" investigations.**
+   Investigation is a delegable activity in its own right, not a preliminary
+   step you perform inline. This covers ANY fact-gathering that requires
+   enumerating, reading, or aggregating information across files — not just
+   deep "how does X work" research. The following are ALWAYS delegated to a
+   read-only subagent, never done inline in the main conversation:
+   - **Clarifications** — resolving ambiguity by inspecting the codebase
+     (which apps have X, is flag Y set, what is the current state of Z).
+   - **Checks** — verifying state across files (do all apps have file Z, are
+     these byte-identical, which ones pass).
+   - **Aggregations with file enumeration** — scanning many files to collect
+     or summarize facts (listing apps, counting flags, mapping structure).
+   - Reading source files to understand how something works, mapping a defect
+     or root cause, auditing tests, tracing a code path.
+
+   The pattern is ALWAYS the same: write a prompt with what you need to know
+   → send it to a subagent → receive a distilled report → work from the
+   report. Do NOT run grep/ls/cat/find loops yourself in the main conversation
+   to gather these facts, even when they feel like quick checks: raw file
+   contents and command output stay in the context window for the rest of the
+   session, while the subagent keeps the bulk and returns only the conclusions.
+   For tracked tasks, record the subagent's conclusions in the task's `log.md`
    so the next session can start from them instead of re-reading the sources.
+
+4. **Task creation is a delegable activity.** Creating a new task (epic +
+   plan + log) is NOT pure bookkeeping — it includes investigation (gathering
+   the input data: scope, affected files/apps, current state, constraints).
+   Do NOT create tasks inline in the main conversation. The flow is: gather
+   the input data via a read-only subagent (rule 3) → give the task-creation
+   assignment to a subagent → receive its report → draw conclusions from it.
+   Updating bookkeeping for an ALREADY-created task during execution
+   (appending to `log.md`, flipping status in `active_tasks.md`) remains the
+   main flow's job and is not affected by this rule.
 
 When in doubt, delegate — an unnecessary subagent costs far less than
 bloating the main context window. These rules OVERRIDE the softer
