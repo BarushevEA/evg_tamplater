@@ -43,6 +43,10 @@ function handleCssStr(cssFileStr) {
             console.log("==> CSS ENCRYPTION FINISH", `${Date.now() - startTime} ms.`);
         }
 
+        // Экранирование для безопасной вставки в двойной кавычковый JS-строковый литерал:
+        // сначала backslash, затем двойная кавычка (иначе compiled CSS со "..." ломает бандл).
+        cssFileStr = cssFileStr.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
+
         // split/join вместо replace: replace интерпретирует $&/$'/$`/$1-$9 в строке замены
         jsFileStr = jsFileStr.split(options.CSS_Marker).join(cssFileStr);
 

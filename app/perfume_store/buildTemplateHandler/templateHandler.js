@@ -2,7 +2,7 @@ const fs = require('fs');
 const env = require('./utils');
 const options = require('../buildOptions/templateOptions');
 const {cpSync} = require("fs");
-const {getStringFromFile} = require("../../../libs/js/custom_element/getStringFromFile");
+const {injectTemplates} = require("../../../libs/js/custom_element/injectTemplates");
 
 const buildFilePath = env.getBuildFilePath();
 const htmlTemplates = options.htmlTemplates;
@@ -23,13 +23,9 @@ fs.readFile(buildFilePath, (error, data) => {
 
     let jsFileStr = data.toString();
 
-    for (const templateMarker in htmlTemplates) {
-        const fileName = htmlTemplates[templateMarker];
-        const templatePath = env.getTemplatePath(fileName);
-        const templateStr = getStringFromFile(templatePath);
-        // split/join вместо replace: replace интерпретирует $&/$'/$`/$1-$9 в строке замены
-        jsFileStr = jsFileStr.split(templateMarker).join(templateStr);
-    }
+    // Single-pass prefix-safe injection: one regex over all markers,
+    // so markers that are prefixes of each other cannot corrupt the bundle.
+    jsFileStr = injectTemplates(jsFileStr, htmlTemplates, env.getTemplatePath);
 
     fs.writeFile(buildFilePath, jsFileStr, (error) => handleError(error));
     console.log("=> TEMPLATE INJECTION FINISH", `${Date.now() - start} ms.`);

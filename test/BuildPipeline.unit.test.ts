@@ -21,6 +21,7 @@ const ASSETS_PATH = path.join(FIXTURE_ROOT, 'builds', 'counter', 'assets');
 const COUNTER_HANDLER_SRC = path.join(REPO_ROOT, 'app', 'counter', 'buildTemplateHandler');
 const COUNTER_OPTIONS_SRC = path.join(REPO_ROOT, 'app', 'counter', 'buildOptions');
 const GET_STRING_SRC = path.join(REPO_ROOT, 'libs', 'js', 'custom_element', 'getStringFromFile.js');
+const INJECT_TEMPLATES_SRC = path.join(REPO_ROOT, 'libs', 'js', 'custom_element', 'injectTemplates.js');
 
 const FIXTURE_ROOT_HTML = path.join(FIXTURE_APP, 'src', 'modules', 'elements', 'root.html');
 
@@ -44,6 +45,10 @@ function resetFixture(): void {
     copyFileSync(
         GET_STRING_SRC,
         path.join(FIXTURE_ROOT, 'libs', 'js', 'custom_element', 'getStringFromFile.js'),
+    );
+    copyFileSync(
+        INJECT_TEMPLATES_SRC,
+        path.join(FIXTURE_ROOT, 'libs', 'js', 'custom_element', 'injectTemplates.js'),
     );
 
     mkdirSync(path.join(FIXTURE_ROOT, 'builds', 'counter'), {recursive: true});
@@ -233,12 +238,13 @@ describe('BuildPipeline', () => {
 
         it('preserves quoted content: quotes, escapes and inner double spaces survive', () => {
             const bundle = readBundle();
-            // Double-quoted value with inner double spaces — untouched.
-            expect(bundle).to.contain('content: "a  b"');
+            // The compiled CSS is escaped before injection (backslashes first, then
+            // double quotes), so every " inside the CSS appears as \" in the bundle.
+            expect(bundle).to.contain('content: \\"a  b\\"');
             // Single-quoted value (sass keeps single quotes when content has ").
-            expect(bundle).to.contain('content: \'say "hi"  ok\'');
-            // Escaped quotes: sass unescapes to 'test "quoted"', quotes preserved.
-            expect(bundle).to.contain("'test \"quoted\"'");
+            expect(bundle).to.contain('content: \'say \\"hi\\"  ok\'');
+            // Escaped quotes: sass unescapes to 'test "quoted"', quotes preserved and escaped.
+            expect(bundle).to.contain("'test \\\"quoted\\\"'");
         });
 
         it('still strips newlines and double spaces outside quotes', () => {
@@ -246,6 +252,114 @@ describe('BuildPipeline', () => {
             expect(bundle).to.not.contain('\n');
             expect(bundle).to.contain('.widget');
             expect(bundle).to.contain('.btn');
+        });
+    });
+
+    describe('cssHandler escapes double quotes for JS string injection', () => {
+        const STYLE_SCSS_PATH = path.join(FIXTURE_APP, 'src', 'modules', 'css', 'style.scss');
+        const ORIGINAL_STYLE_SCSS = readFileSync(STYLE_SCSS_PATH, 'utf8');
+
+        before(() => {
+            resetFixture();
+            patchFlags(false);
+            writeFileSync(
+                STYLE_SCSS_PATH,
+                '.widget {\n' +
+                '  background: url("assets/x.png");\n' +
+                '  color: red;\n' +
+                '}\n',
+            );
+            runScript('templateHandler.js');
+            runScript('cssHandler.js');
+        });
+
+        after(() => {
+            writeFileSync(STYLE_SCSS_PATH, ORIGINAL_STYLE_SCSS);
+        });
+
+        it('injects url("...") with escaped double quotes so the bundle string is not broken', () => {
+            const bundle = readBundle();
+            // Escaped form: every " inside the CSS becomes \" in the injected literal.
+            expect(bundle).to.contain('url(\\"assets/x.png\\")');
+            // The raw (unescaped) form must be gone — it would terminate the
+            // cssStyle string literal early and break the bundle.
+            expect(bundle).to.not.contain('url("assets/x.png")');
+            // The bundle must remain a valid JS string literal: before the fix the
+            // raw " broke the literal and the trailing text was a syntax error.
+            expect(() => new Function(bundle)).to.not.throw();
+        });
+    });
+
+    describe('injectTemplates prefix-overlap regression', () => {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const {injectTemplates} = require('../libs/js/custom_element/injectTemplates');
+
+        const TMP_DIR = path.join(FIXTURE_ROOT, 'inject-templates');
+        // MARKER_TASK is a prefix of MARKER_TASK_LIST and MARKER_TASK_CONTROLS —
+        // the exact shape that corrupted bundles under the old sequential
+        // split(marker).join(template) approach (home_organizer).
+        const MARKERS = {
+            'APP_EXAMPLE_____MARKER_TASK': 'task.html',
+            'APP_EXAMPLE_____MARKER_TASK_LIST': 'taskList.html',
+            'APP_EXAMPLE_____MARKER_TASK_CONTROLS': 'taskControls.html',
+        };
+
+        before(() => {
+            rmSync(TMP_DIR, {recursive: true, force: true});
+            mkdirSync(TMP_DIR, {recursive: true});
+            writeFileSync(path.join(TMP_DIR, 'task.html'), '<div>task body</div>\n');
+            writeFileSync(path.join(TMP_DIR, 'taskList.html'), '<ul>task list body</ul>\n');
+            writeFileSync(path.join(TMP_DIR, 'taskControls.html'), '<nav>task controls body</nav>\n');
+        });
+
+        after(() => {
+            rmSync(TMP_DIR, {recursive: true, force: true});
+        });
+
+        it('replaces each prefix-overlapping marker with its own template', () => {
+            const bundle =
+                'var a="APP_EXAMPLE_____MARKER_TASK";' +
+                'var b="APP_EXAMPLE_____MARKER_TASK_LIST";' +
+                'var c="APP_EXAMPLE_____MARKER_TASK_CONTROLS";';
+
+            const result = injectTemplates(bundle, MARKERS, (fileName: string) => path.join(TMP_DIR, fileName));
+
+            expect(result).to.contain('<div>task body</div>');
+            expect(result).to.contain('<ul>task list body</ul>');
+            expect(result).to.contain('<nav>task controls body</nav>');
+            // Each marker sits in its own variable — no cross-contamination.
+            expect(result).to.contain('var a="<div>task body</div>"');
+            expect(result).to.contain('var b="<ul>task list body</ul>"');
+            expect(result).to.contain('var c="<nav>task controls body</nav>"');
+        });
+
+        it('leaves no marker literal behind (output is not self-referencing)', () => {
+            const bundle = 'var a="APP_EXAMPLE_____MARKER_TASK";var b="APP_EXAMPLE_____MARKER_TASK_LIST";';
+
+            const result = injectTemplates(bundle, MARKERS, (fileName: string) => path.join(TMP_DIR, fileName));
+
+            // No marker key survives, so nothing can re-trigger injection.
+            for (const marker of Object.keys(MARKERS)) {
+                expect(result).to.not.contain(marker);
+            }
+            // The bundle stays a valid JS string literal.
+            expect(() => new Function(result)).to.not.throw();
+        });
+
+        it('returns the bundle unchanged for an empty htmlTemplates map without throwing', () => {
+            const bundle = 'var a="APP_EXAMPLE_____MARKER_TASK";';
+            let callbackInvoked = false;
+
+            const result = injectTemplates(bundle, {}, (fileName: string) => {
+                callbackInvoked = true;
+                return path.join(TMP_DIR, fileName);
+            });
+
+            // An empty map must be a safe no-op: an empty regex would match
+            // the empty string at every position and call the callback with
+            // undefined — the guard returns the input untouched instead.
+            expect(result).to.equal(bundle);
+            expect(callbackInvoked).to.equal(false);
         });
     });
 
