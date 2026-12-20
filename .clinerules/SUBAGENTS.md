@@ -191,8 +191,8 @@ nohup cline -y "[SUBAGENT] ..." > /tmp/subagent_run.log 2>&1 &
 #    the result file appears (repeat the command as needed). Do NOT use a
 #    fixed `sleep 40`+ — the shell tool kills the command at ~30s, so the
 #    poll itself dies mid-wait and looks like an interruption. Keep the
-#    internal deadline at ~27s to leave headroom for the rest of the command.
-end=$((SECONDS+27)); while [ $SECONDS -lt $end ]; do [ -f /tmp/subagent_result.md ] && break; sleep 3; done; ls -la /tmp/subagent_result.md 2>/dev/null; pgrep -fl "cline -y" | head -3; tail -5 /tmp/subagent_run.log
+#    internal deadline at ~20s to leave headroom for the rest of the command.
+end=$((SECONDS+20)); while [ $SECONDS -lt $end ]; do [ -f /tmp/subagent_result.md ] && break; sleep 3; done; ls -la /tmp/subagent_result.md 2>/dev/null; pgrep -fl "cline -y" | head -3; tail -5 /tmp/subagent_run.log
 
 # 3. On success: read /tmp/subagent_result.md, then clean up
 rm -f /tmp/subagent_result.md /tmp/subagent_run.log
@@ -201,6 +201,10 @@ rm -f /tmp/subagent_result.md /tmp/subagent_run.log
 Notes:
 - The 30s timeout is a shell-tool limit, not a subagent failure — never treat
   it as an error in the task itself.
+- An **interrupted** poll (tool call cancelled mid-execution) does NOT by
+  itself tell you the subagent's state — it may have completed, failed, or
+  stalled. Re-issue the same poll command (or check the result file + `pgrep`)
+  to get the actual state before drawing conclusions.
 - Every poll command must finish inside that ~30s window: use the early-exit
   wait loop above, never a fixed `sleep` longer than ~28s (the poll itself
   would be killed mid-wait and look like an interruption).
