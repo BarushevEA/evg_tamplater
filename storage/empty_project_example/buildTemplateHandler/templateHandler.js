@@ -2,7 +2,7 @@ const fs = require('fs');
 const env = require('./utils');
 const options = require('../buildOptions/templateOptions');
 const {cpSync} = require("fs");
-const {injectTemplates} = require("../../../libs/js/custom_element/injectTemplates");
+const {injectTemplates} = require('qusi/libs/js/custom_element/injectTemplates.js');
 
 const buildFilePath = env.getBuildFilePath();
 const htmlTemplates = options.htmlTemplates;

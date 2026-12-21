@@ -2,7 +2,7 @@ const path = require("path");
 const {getTemplatePath, getModulesPath, getSCSSPath} = require("./buildTemplateHandler/utils");
 const fs = require("fs");
 const {askQuestionClose, askQuestion, normalizeName, normalizeComponentName} = require("../../consoleHelper");
-const {addFileLineAfter} = require("../../libs/js/custom_element/addFileLineAfter");
+const {addFileLineAfter} = require('qusi/libs/js/custom_element/addFileLineAfter.js');
 /**
  * Enum representing possible commands.
  * @enum {string}
@@ -213,8 +213,8 @@ class Maker {
 
         this.htmlTemplate = `<div>Hello ${this.htmlFileName}</div>`;
         this.tsTemplate = `
-import {OnCreate, OnDestroy, OnInit, RootBehavior, OnMessage} from "../../../../../../${levels}libs/env/types";
-import {log} from "../../../../../../${levels}libs/utils/utils";
+import {OnCreate, OnDestroy, OnInit, RootBehavior, OnMessage} from "qusi/libs/env/types";
+import {log} from "qusi/libs/utils/utils";
 
 // Component tag example: <${this.tag}></${this.tag}>
 export class ${this.componentClassName} implements OnInit, OnCreate, OnDestroy, OnMessage {

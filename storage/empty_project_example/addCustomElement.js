@@ -1,10 +1,10 @@
-const {selectCustomElement} = require("../../libs/js/custom_element/selectCustomElement");
-const {addFileLineAfter} = require("../../libs/js/custom_element/addFileLineAfter");
+const {selectCustomElement} = require('qusi/libs/js/custom_element/selectCustomElement.js');
+const {addFileLineAfter} = require('qusi/libs/js/custom_element/addFileLineAfter.js');
 const path = require("node:path");
-const {deleteFileLineBy} = require("../../libs/js/custom_element/deleteFileLineBy");
-const {copyFolderSync} = require("../../libs/js/custom_element/copyFolderSync");
-const {isFileContained} = require("../../libs/js/custom_element/isFileContained");
-const {addFileLineBefore} = require("../../libs/js/custom_element/addFileLineBefore");
+const {deleteFileLineBy} = require('qusi/libs/js/custom_element/deleteFileLineBy.js');
+const {copyFolderSync} = require('qusi/libs/js/custom_element/copyFolderSync.js');
+const {isFileContained} = require('qusi/libs/js/custom_element/isFileContained.js');
+const {addFileLineBefore} = require('qusi/libs/js/custom_element/addFileLineBefore.js');
 
 const flagsJsPath = path.join(__dirname, "buildOptions/flags.js");
 deleteFileLineBy(flagsJsPath, [

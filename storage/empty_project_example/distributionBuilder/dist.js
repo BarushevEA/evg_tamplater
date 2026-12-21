@@ -1,16 +1,16 @@
 const path = require("path");
-const {copySrcToDistribution} = require("../../../libs/js/custom_element/copySrcToDistribution");
-const {getSubstringFromFile} = require("../../../libs/js/custom_element/getSubstringFromFile");
-const {getCustomTagName} = require("../../../libs/js/custom_element/getCustomTagName");
-const {replaceInFile} = require("../../../libs/js/custom_element/replaceInFile");
-const {deleteFileSync} = require("../../../libs/js/custom_element/deleteFileSync");
-const {deleteFileLineBy} = require("../../../libs/js/custom_element/deleteFileLineBy");
-const {registerCustomElement} = require("../../../libs/js/custom_element/registerCustomElement");
-const {addFileLineAfter} = require("../../../libs/js/custom_element/addFileLineAfter");
+const {copySrcToDistribution} = require('qusi/libs/js/custom_element/copySrcToDistribution.js');
+const {getSubstringFromFile} = require('qusi/libs/js/custom_element/getSubstringFromFile.js');
+const {getCustomTagName} = require('qusi/libs/js/custom_element/getCustomTagName.js');
+const {replaceInFile} = require('qusi/libs/js/custom_element/replaceInFile.js');
+const {deleteFileSync} = require('qusi/libs/js/custom_element/deleteFileSync.js');
+const {deleteFileLineBy} = require('qusi/libs/js/custom_element/deleteFileLineBy.js');
+const {registerCustomElement} = require('qusi/libs/js/custom_element/registerCustomElement.js');
+const {addFileLineAfter} = require('qusi/libs/js/custom_element/addFileLineAfter.js');
 const {getCSSPath, getSCSSPath} = require("../buildTemplateHandler/utils");
-const processCssFileSync = require("../../../libs/js/custom_element/processCssFileSync");
+const processCssFileSync = require('qusi/libs/js/custom_element/processCssFileSync.js');
 const {htmlTemplates} = require("../buildOptions/templateOptions");
-const {getStringFromFile} = require("../../../libs/js/custom_element/getStringFromFile");
+const {getStringFromFile} = require('qusi/libs/js/custom_element/getStringFromFile.js');
 
 // Paths to the directories
 const distributionPath = path.join(__dirname, "../distribution");

@@ -1,4 +1,4 @@
-import {REGISTER_SUB_ROUTES} from "../../../../libs/elements/rootElements/appSubRoute";
+import {REGISTER_SUB_ROUTES} from "qusi/libs/elements/rootElements/appSubRoute";
 
 export const START_SUB_ROUTES_REGISTRATION = () => true;
 

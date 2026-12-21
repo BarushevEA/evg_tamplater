@@ -23,7 +23,7 @@ module.exports = {
                     {loader: 'babel-loader'},
                     {loader: 'ts-loader'}
                 ],
-                exclude: /node_modules/
+                exclude: /node_modules\/(?!qusi)/
             }],
     },
 

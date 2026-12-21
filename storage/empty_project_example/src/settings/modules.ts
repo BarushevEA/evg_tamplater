@@ -1,6 +1,6 @@
-import {getOption, REG_OPTIONS} from "../../../../libs/elements/registrator/registrator";
+import {getOption, REG_OPTIONS} from "qusi/libs/elements/registrator/registrator";
 import {AppRoot} from "../modules/elements/appRoot";
-import {APP_TAG_NAME} from "../../../../libs/elements/rootElements/managers/APP_TAG_NAME";
+import {APP_TAG_NAME} from "qusi/libs/elements/rootElements/managers/APP_TAG_NAME";
 import {START_ROUTES_REGISTRATION} from "./routes";
 import {START_SUB_ROUTES_REGISTRATION} from "./subRoutes";
 
