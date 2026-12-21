@@ -43,9 +43,27 @@ the same work has produced its spec. The flow is fixed:
    estimates or guesses.
 4. Execute the implementation epic's tasks in its Execution order.
 
+**Enforcement (MANDATORY):**
+- Before creating ANY implementation epic, verify that `spec.md` exists at
+  `tmp/epics/{task}_investigation/tasks/*/spec.md`. If it does not exist,
+  STOP and create the investigation epic first.
+- Do NOT create implementation epics "in parallel" with investigation epics,
+  even if preliminary investigation seems sufficient.
+- Do NOT create implementation epics based on preliminary subagent reports —
+  only on the formal `spec.md` deliverable from the investigation epic.
+- If an implementation epic is created without a spec, it MUST be deleted
+  immediately and recreated after the investigation completes.
+
+**Verification checklist before creating an implementation epic:**
+- [ ] Investigation epic exists: `tmp/epics/{task}_investigation/`
+- [ ] Investigation tasks are marked `done` in `active_tasks.md`
+- [ ] `spec.md` exists inside the investigation epic's task folder
+- [ ] Implementation epic's tasks reference specific findings from `spec.md`
+
 Rationale: an implementation epic created without a spec gets its task list
 from incomplete information and must be deleted and recreated after the
-investigation (this happened with `npm-distribution`, 2026-12-20).
+investigation (this happened with `npm-distribution`, 2026-12-20, and again
+with `npm_docs_audit`, 2026-12-21).
 
 Exception — a trivial, fully-specified change (single-file edit or pure
 bookkeeping) may skip the investigation epic; when in doubt, investigate.
