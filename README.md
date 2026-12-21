@@ -48,6 +48,76 @@ ls -d ~/Library/Application\ Support/JetBrains/WebStorm*/node/versions/*/bin
 Use the path that matches the installed Node.js version (e.g. `v24.x`) and export it
 into `PATH` as shown above.
 
+## Installation from npm
+
+The `qusi` package is published to npm and can be installed globally to create and build projects without cloning the monorepo.
+
+### Requirements
+
+* **Node.js >= 22.0.0** (LTS until April 2027)
+* npm (ships with Node.js)
+
+### Quick Start
+
+Install the CLI globally:
+
+```sh
+npm i -g qusi
+```
+
+Create a new project:
+
+```sh
+qusi p my-app
+```
+
+This generates a complete project in `app/my-app` with all necessary configuration files, build scripts, and a working starter template.
+
+Navigate to the project and install dependencies:
+
+```sh
+cd app/my-app
+npm install
+```
+
+Build the application:
+
+```sh
+npm run build:my-app
+```
+
+The build produces a self-contained JavaScript bundle in `builds/my-app/` that creates the entire DOM at runtime.
+
+### Alternative: create-qusi
+
+The `create-qusi` command is an alias for `qusi` and works identically:
+
+```sh
+create-qusi p my-app
+```
+
+### Interactive Mode
+
+Run without arguments to enter interactive mode:
+
+```sh
+qusi
+```
+
+This guides you through choosing the project type (standard project or custom element) and entering the name.
+
+### Custom Elements
+
+To create a reusable custom component instead of a full project:
+
+```sh
+qusi cstm my-component
+```
+
+This generates the component in `custom_elements/my-component`.
+
+---
+
 ## Project Instructions
 
 ### Creating Projects and Components
