@@ -23,6 +23,19 @@
     "project-automation"
   ],
   "author": "Barushev Evgeny",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "files": [
+    "pm.js",
+    "consoleHelper.js",
+    "libs/elements/",
+    "libs/env/",
+    "libs/utils/",
+    "libs/enums/",
+    "libs/js/custom_element/",
+    "storage/empty_project_example/"
+  ],
   "dependencies": {
     "@babel/core": "^7.24.0",
     "@babel/plugin-transform-class-properties": "^7.23.3",
