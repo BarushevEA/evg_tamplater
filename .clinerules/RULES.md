@@ -28,6 +28,28 @@ verify that the tasks actually exist: each task must be a folder under
 `log.md`, and every task must be registered in `tmp/active_tasks.md`.
 An epic with only a task checklist in `epic.md` is not complete.
 
+### 2.1 Investigation-first rule (MANDATORY)
+
+An implementation epic MUST NOT be created before an investigation epic for
+the same work has produced its spec. The flow is fixed:
+
+1. Create the investigation epic `{task}_investigation` (read-only; its task
+   inventories the facts: affected files, imports, current state, constraints).
+2. The investigation's deliverable is `spec.md` inside that epic — the
+   collected artifacts: exact inventories, strategy options with a
+   recommendation, decisions (versions, formats, scope).
+3. ONLY after `spec.md` exists, create the implementation epic `{task}`
+   whose tasks are derived from the spec's artifacts — never from preliminary
+   estimates or guesses.
+4. Execute the implementation epic's tasks in its Execution order.
+
+Rationale: an implementation epic created without a spec gets its task list
+from incomplete information and must be deleted and recreated after the
+investigation (this happened with `npm-distribution`, 2026-12-20).
+
+Exception — a trivial, fully-specified change (single-file edit or pure
+bookkeeping) may skip the investigation epic; when in doubt, investigate.
+
 ## 3. Executing tasks
 
 When the user asks to execute a task, always use the `task-planner` skill to
