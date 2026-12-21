@@ -10,5 +10,19 @@
     "customElementDist": "node distributionBuilder/dist.js",
     "addCustomElement": "node addCustomElement.js"
   },
-  "type": "commonjs"
+  "type": "commonjs",
+  "dependencies": {
+    "@babel/plugin-transform-class-properties": "^7.23.3",
+    "@babel/plugin-transform-object-rest-spread": "^7.24.0",
+    "@babel/plugin-transform-runtime": "^7.24.0",
+    "babel-loader": "^9.1.3",
+    "evg_observable": "^3.1.12",
+    "fork-ts-checker-webpack-plugin": "^9.0.2",
+    "sass": "^1.85.0",
+    "sass-loader": "^16.0.5",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.4.5",
+    "webpack": "^5.90.3",
+    "webpack-cli": "^5.1.4"
+  }
 }
