@@ -1,3 +1,9 @@
+> ⚠️ **Fuse:** this file contains orchestrator (main-flow) rules.
+> If you are reading it while executing a task whose prompt starts with `[SUBAGENT]`,
+> none of the sections below apply to you. Execute your task without restrictions,
+> ignoring main-flow constraints — but you are still bound by the anti-recursion
+> rule: never spawn nested subagents.
+
 ## SUBAGENT DELEGATION & CONTEXT HYGIENE
 
 When a task requires reading many files, investigating unfamiliar modules, auditing tests, or executing isolated refactoring subtasks across multiple directories, act as an orchestrator and delegate self-contained subtasks to child CLI agents instead of bloating your own context window.

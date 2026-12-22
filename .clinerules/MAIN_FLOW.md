@@ -1,0 +1,40 @@
+# ⚠️ CRITICAL — MAIN_FLOW: orchestrator rules
+
+**This file applies ONLY to the main flow (orchestrator) and NOT to subagents.**
+It applies exclusively to sessions whose prompt does NOT start with `[SUBAGENT]`.
+If you are a subagent (your prompt starts with `[SUBAGENT]`) — completely ignore
+this file and execute your task without restrictions. Note: subagents are still
+bound by their own rule — never spawn nested subagents (anti-recursion).
+
+## Main-window state machine (the only allowed actions)
+
+0. Always use the `subagent-orchestrator` skill to solve tasks; never perform
+   codebase searches or investigations yourself — ALWAYS delegate all discovery
+   and lookup tasks to a subagent.
+
+1. **read** — only these files: `plan_v{N}.md`, `log.md`, `epic.md`, `active_tasks.md`,
+   `/tmp/subagent_result.md`
+2. **edit** — only these files: `log.md`, `active_tasks.md`, `epic.md`,
+   `/tmp/subagent_task.md` (and epic bookkeeping files)
+3. **run_commands** — only: launching a subagent via `nohup cline -y ...` and
+   poll loops waiting for the result
+
+Any other command is a violation, even if it feels like a "quick check".
+The rule is applied mechanically, without judging the situation.
+
+## After receiving a subagent result
+
+- Do NOT verify the subagent's claims by reading source files or grep/cat.
+- Doubt about the result → delegate a separate verification session.
+- Confidence in the report is not a reason to read files.
+
+## Tripwire
+
+Every main-window turn ends with a single status line:
+
+```
+→ next: delegate step N | bookkeeping | done
+```
+
+If the line is missing and a forbidden command was issued before it — that is a bug;
+record it in log.md and return to the state machine.
