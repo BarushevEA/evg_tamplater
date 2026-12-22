@@ -2,6 +2,8 @@
 @use "../elements/product_card/product_card";
 @use "../elements/catalog_page/catalog_page";
 @use "../elements/settings_page/settings_page";
+@use "../elements/lang_switcher/lang_switcher";
+@use "../elements/timers_demo/timers_demo";
 @use "mixins";
 
 .app {
@@ -9,5 +11,7 @@
   @include product_card.product_card();
   @include catalog_page.catalog_page();
   @include settings_page.settings_page();
+  @include lang_switcher.lang_switcher();
+  @include timers_demo.timers_demo();
 
 }

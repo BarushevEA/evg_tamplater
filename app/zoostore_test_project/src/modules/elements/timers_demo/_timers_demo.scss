@@ -1,0 +1,130 @@
+@use "../../css/mixins";
+
+@mixin timers_demo() {
+  .timers_demo {
+    padding: 1.5rem;
+    max-width: 600px;
+    margin: 0 auto;
+
+    h2 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+    }
+
+    .timer_section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+
+      h3 {
+        margin: 0 0 0.75rem;
+        font-size: 1.1rem;
+      }
+    }
+
+    .timer_display {
+      font-size: 2rem;
+      font-weight: bold;
+      text-align: center;
+      margin: 0.5rem 0;
+      color: #2c3e50;
+    }
+
+    .frame_display {
+      font-size: 1.2rem;
+      text-align: center;
+      margin: 0.5rem 0;
+      color: #34495e;
+    }
+
+    .timer_controls {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 0.75rem;
+    }
+
+    .toast {
+      background: #27ae60;
+      color: #fff;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+      text-align: center;
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    .progress_bar {
+      height: 8px;
+      background: #ecf0f1;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+
+      .progress_fill {
+        height: 100%;
+        width: 0%;
+        background: #3498db;
+        transition: width 0.1s linear;
+
+        &.active {
+          width: 100%;
+          animation: pulse 1s infinite;
+        }
+      }
+    }
+
+    .meter_info {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+
+      p {
+        margin: 0.25rem 0;
+        font-size: 0.95rem;
+      }
+    }
+
+    .btn_primary {
+      background: #3498db;
+      color: #fff;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+
+      &:hover {
+        background: #2980b9;
+      }
+    }
+
+    .btn_secondary {
+      background: #95a5a6;
+      color: #fff;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+
+      &:hover {
+        background: #7f8c8d;
+      }
+    }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+}

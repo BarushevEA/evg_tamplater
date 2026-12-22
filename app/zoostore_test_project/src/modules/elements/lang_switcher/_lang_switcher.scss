@@ -1,0 +1,16 @@
+@mixin lang_switcher() {
+  .lang_switcher {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .lang_btn {
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    &:hover {
+      background: rgba(0,0,0,0.1);
+    }
+  }
+}

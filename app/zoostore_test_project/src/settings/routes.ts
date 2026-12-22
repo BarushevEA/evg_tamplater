@@ -2,6 +2,7 @@ import {BROWSER_ROUTING, mergeRouteCollections, REGISTER_ROUTES, ROUTE_COLLECTIO
 import {Catalog_page} from "../modules/elements/catalog_page/catalog_page";
 import {Cart_page} from "../modules/elements/cart_page/cart_page";
 import {Account_page} from "../modules/elements/account_page/account_page";
+import {Timers_demo} from "../modules/elements/timers_demo/timers_demo";
 
 export const START_ROUTES_REGISTRATION = () => true;
 
@@ -9,15 +10,17 @@ export enum ROUTE_COMMAND {
     CATALOG = "CATALOG",
     CART = "CART",
     ACCOUNT = "ACCOUNT",
+    TIMERS = "TIMERS",
 }
 
 const main = new ROUTE_COLLECTION(ROUTE_COMMAND.CATALOG, "/", Catalog_page);
 const cart = new ROUTE_COLLECTION(ROUTE_COMMAND.CART, "/cart", Cart_page);
 const account = new ROUTE_COLLECTION(ROUTE_COMMAND.ACCOUNT, "/account", Account_page);
+const timers = new ROUTE_COLLECTION(ROUTE_COMMAND.TIMERS, "/timers", Timers_demo);
 
 REGISTER_ROUTES(
     ROUTE_COMMAND.CATALOG,
-    mergeRouteCollections(main, cart, account)
+    mergeRouteCollections(main, cart, account, timers)
 );
 
 setBrowserRoutingMode(BROWSER_ROUTING.SHOW);

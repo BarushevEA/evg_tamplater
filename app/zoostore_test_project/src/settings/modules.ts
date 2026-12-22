@@ -8,6 +8,8 @@ import {Account_page} from "../modules/elements/account_page/account_page";
 import {Profile_page} from "../modules/elements/profile_page/profile_page";
 import {Orders_page} from "../modules/elements/orders_page/orders_page";
 import {Settings_page} from "../modules/elements/settings_page/settings_page";
+import {Lang_switcher} from "../modules/elements/lang_switcher/lang_switcher";
+import {Timers_demo} from "../modules/elements/timers_demo/timers_demo";
 import {getOption, REG_OPTIONS} from "qusi/libs/elements/registrator/registrator";
 import {AppRoot} from "../modules/elements/appRoot";
 import {APP_TAG_NAME} from "qusi/libs/elements/rootElements/managers/APP_TAG_NAME";
@@ -26,6 +28,8 @@ export const MODULES: REG_OPTIONS = [
     getOption(Profile_page, "app-profile_page", "APP_EXAMPLE_____MARKER_PROFILE_PAGE"),
     getOption(Orders_page, "app-orders_page", "APP_EXAMPLE_____MARKER_ORDERS_PAGE"),
     getOption(Settings_page, "app-settings_page", "APP_EXAMPLE_____MARKER_SETTINGS_PAGE"),
+    getOption(Lang_switcher, "app-lang_switcher", "APP_EXAMPLE_____MARKER_LANG_SWITCHER"),
+    getOption(Timers_demo, "app-timers_demo", "APP_EXAMPLE_____MARKER_TIMERS_DEMO"),
 ];
 
 START_ROUTES_REGISTRATION();

@@ -1,0 +1,45 @@
+<div class="timers_demo">
+    <h2>{{txtPageTitle}}</h2>
+
+    <!-- GInterval: Session Timer -->
+    <div class="timer_section">
+        <h3>⏱ {{txtSessionTimer}} (GInterval)</h3>
+        <p class="timer_display">{{txtSecondsLabel}}{{sessionSeconds}}</p>
+        <div class="timer_controls">
+            <button qsi-click="startSession" class="btn_primary" qsi-cls="intervalRunning">▶ {{txtStartBtn}}</button>
+            <button qsi-click="stopSession" class="btn_secondary">⏹ {{txtStopBtn}}</button>
+        </div>
+    </div>
+
+    <!-- GTimeout: Toast Notification -->
+    <div class="timer_section">
+        <h3>🔔 {{txtToastTitle}} (GTimeout)</h3>
+        <div class="toast" qsi-if="toastVisible">
+            {{toastMessage}}
+        </div>
+        <button qsi-click="showToast" class="btn_primary">{{txtShowToastBtn}}</button>
+    </div>
+
+    <!-- GAnimationFrame: Animation Indicator -->
+    <div class="timer_section">
+        <h3>🎞 {{txtAnimationTitle}} (GAnimationFrame)</h3>
+        <p class="frame_display">{{txtFramesLabel}}{{frameCount}}</p>
+        <div class="progress_bar">
+            <div class="progress_fill" qsi-cls="animationRunning"></div>
+        </div>
+        <div class="timer_controls">
+            <button qsi-click="startAnimation" class="btn_primary">▶ {{txtStartBtn}}</button>
+            <button qsi-click="stopAnimation" class="btn_secondary">⏹ {{txtStopBtn}}</button>
+        </div>
+    </div>
+
+    <!-- GMeter: Method Metrics -->
+    <div class="timer_section">
+        <h3>📊 {{txtMeterTitle}} (GMeter + @Measure)</h3>
+        <div class="meter_info" qsi-if="meterCalls > 0">
+            <p>{{txtMeterCalls}}{{meterCalls}}</p>
+            <p>{{txtMeterTime}}{{meterTime}}</p>
+        </div>
+        <button qsi-click="runMeteredMethod" class="btn_primary">{{txtMeterTitle}}</button>
+    </div>
+</div>
