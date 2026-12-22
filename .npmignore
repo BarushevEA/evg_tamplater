@@ -1,0 +1,9 @@
+# Exclude large font files from template (not needed in published package)
+storage/empty_project_example/src/modules/css/assets/fonts/*.ttf
+storage/empty_project_example/src/modules/css/assets/fonts/*.woff
+storage/empty_project_example/src/modules/css/assets/fonts/*.woff2
+
+# Exclude all font files globally (safety net)
+*.ttf
+*.woff
+*.woff2
