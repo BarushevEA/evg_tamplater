@@ -1,3 +1,136 @@
+[![npm version](https://badge.fury.io/js/qusi.svg)](https://badge.fury.io/js/qusi)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+## Table of Contents
+
+- [Introduction](#introduction)
+- [Environment Requirements](#environment-requirements)
+  - [Node.js and npm](#nodejs-and-npm)
+  - [macOS: using the node bundled with WebStorm](#macos-using-the-node-bundled-with-webstorm)
+  - [Finding the path after a WebStorm update](#finding-the-path-after-a-webstorm-update)
+- [Installation from npm](#installation-from-npm)
+  - [Requirements](#requirements)
+  - [Quick Start](#quick-start)
+  - [Alternative: create-qusi](#alternative-create-qusi)
+  - [Interactive Mode](#interactive-mode)
+  - [Custom Elements](#custom-elements)
+- [API Reference](#api-reference)
+- [Project Instructions](#project-instructions)
+  - [Creating Projects and Components](#creating-projects-and-components)
+    - [Creating a Project](#creating-a-project)
+    - [Creating a Component](#creating-a-component)
+- [Attribute Instructions](#attribute-instructions)
+  - [Event Handling](#event-handling)
+  - [Conditional Rendering and Data Binding](#conditional-rendering-and-data-binding)
+    - [qsi-for on plain elements](#qsi-for-on-plain-elements)
+    - [Automatic data delivery in qsi-for](#automatic-data-delivery-in-qsi-for)
+  - [Other Attributes](#other-attributes)
+  - [Class Manipulation (qsi-cls)](#class-manipulation-qsi-cls)
+    - [Where the class is applied](#where-the-class-is-applied)
+    - [CSS Encryption](#css-encryption)
+  - [Unknown qsi-* Attributes (Dev Diagnostics)](#unknown-qsi--attributes-dev-diagnostics)
+    - [How dev mode is determined](#how-dev-mode-is-determined)
+    - [Differences from production mode](#differences-from-production-mode)
+  - [Quotes and Apostrophes in Templates](#quotes-and-apostrophes-in-templates)
+  - [Reactivity: Observable (evg_observable)](#reactivity-observable-evgobservable)
+- [Routing Functionality](#routing-functionality)
+  - [Core Concepts](#core-concepts)
+  - [Configuration Files](#configuration-files)
+  - [Routing Setup](#routing-setup)
+  - [Sub-Routing Setup](#sub-routing-setup)
+  - [Navigation](#navigation)
+  - [Code Examples](#code-examples)
+  - [Routing Collections](#routing-collections)
+  - [Example of the routes settings file:](#example-of-the-routes-settings-file)
+  - [Routing Collections example](#routing-collections-example)
+  - [Known Behavior: 404 on Manual Refresh](#known-behavior-404-on-manual-refresh)
+- [Developing Custom Components as Standalone Projects](#developing-custom-components-as-standalone-projects)
+  - [Development Modes](#development-modes)
+  - [Key Considerations](#key-considerations)
+    - [Shadow DOM Encapsulation](#shadow-dom-encapsulation)
+    - [Routing within Custom Components](#routing-within-custom-components)
+  - [Distribution Process](#distribution-process)
+  - [Integration Process](#integration-process)
+  - [Example Workflow](#example-workflow)
+  - [`addCustomElement.js` Features](#addcustomelementjs-features)
+  - [Important Notes](#important-notes)
+- [E2E / Visual Demo Verification](#e2e--visual-demo-verification)
+  - [What it covers](#what-it-covers)
+  - [How to run](#how-to-run)
+  - [Where the screenshots are](#where-the-screenshots-are)
+  - [Notes](#notes)
+
+## API Reference
+
+This section documents the key public APIs exposed by the qusi framework libraries. Only stable, user-facing symbols are listed; internal helpers are omitted.
+
+### CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `qusi p` / `create-qusi p` | Create a new project (copies template to `app/<name>`) |
+| `qusi cstm` / `create-qusi cstm` | Create a standalone custom element |
+| `qusi sbs` | Interactive sidebar mode — choose project or custom element |
+| `cm.js <ComponentName>` | Create a component inside an existing app (marker, TS stub, HTML, SCSS) |
+| `addCustomElement.js` | Register a custom element in `custom_elements/` and wire it into the app |
+
+### Rendering Core (`libs/elements/`)
+
+| Symbol | Kind | Description |
+|--------|------|-------------|
+| `RENDER_MANAGER.register(options)` | method | Register components via `REG_OPTIONS` before launch |
+| `RENDER_MANAGER.run(isComponentMode?)` | method | Start the application (waits for DOMContentLoaded) |
+| `RootHtmlElement` | class | Base HTMLElement wrapping a user component; provides lifecycle hooks (`connectedCallback`, `disconnectedCallback`, `detectChanges()`) |
+
+### Routing (`libs/elements/rootElements/appRoute.ts`, `appSubRoute.ts`)
+
+| Symbol | Kind | Description |
+|--------|------|-------------|
+| `ROUTE().SHOW_PAGE(name)` | function | Navigate to a registered route by command name |
+| `SUB_ROUTE(name).SHOW_PAGE(page)` | function | Navigate to a page within a named sub-route |
+| `REGISTER_ROUTES(defaultCmd?, routes?)` | function | Register the top-level route collection |
+| `REGISTER_SUB_ROUTES(...options)` | function | Register one or more sub-routes |
+| `makeRoute(command, path, component)` | function | Create an `IRouteModel` object |
+| `ROUTE_COLLECTION` | class | Fluent builder: `new ROUTE_COLLECTION(cmd, path, comp).add(...).addCollection(...)` |
+| `APP_SUB_ROUTE` | class | Sub-route definition: `new APP_SUB_ROUTE(name, defaultPage).addPage(name, page)` |
+| `mergeRouteCollections(...collections)` | function | Merge multiple `ROUTE_COLLECTION` instances into a flat route array |
+| `setBrowserRoutingMode(mode)` | function | Set URL sync mode: `BROWSER_ROUTING.SHOW \| SHOW_WITHOUT_HISTORY \| HIDDEN` |
+
+### Reactivity (`evg_observable`)
+
+| Symbol | Kind | Description |
+|--------|------|-------------|
+| `Observable<T>` | class | Reactive value container: `next(value)`, `getValue()`, `subscribe(fn)`, `pipe().and(predicate).subscribe(fn)` |
+| `Collector` | class | Groups subscriptions and unsubscribes them together via `unsubscribeAll()` |
+| `quickDeleteFromArray(arr, item)` | function | Remove first matching element from an array in-place |
+
+### Enums (`libs/enums/`)
+
+| Symbol | Values |
+|--------|--------|
+| `CONDITION` | `UNDEFINED`, `TRUE`, `FALSE` |
+| `E_ROOT_TAG` | `TEXT_VALUE`, `QSI_BIND`, `APP_ROUTE`, `APP_SUB_ROUTE` |
+| `E_DATA_MARKER` | Attribute markers: `INFO`, `SOURCE`, `INJECT_TO`, `CHANNEL`, `ON_CLICK`, `FOR`, `CLASS_IF`, etc. |
+
+### TickGenerator (`libs/TickGenerator/`)
+
+| Symbol | Description |
+|--------|-------------|
+| `GTimeout` | One-shot timer (setTimeout wrapper with Observable output) |
+| `GInterval` | Repeating timer (setInterval wrapper) |
+| `GAnimationFrame` | requestAnimationFrame wrapper |
+| `GMeter` | Performance measurement utility |
+| `@Measure` | Decorator that instruments a method with GMeter timing |
+
+### Utilities (`libs/utils/`)
+
+| Symbol | Description |
+|--------|-------------|
+| `generateId()` | Cryptographically random hex ID (default 32 chars) |
+| `getStrongCrypto()` | ID + timestamp concatenation for unique keys |
+| `log(...args)` | Prefixed console.log using the app description |
+| `isMobile` | Constant boolean — true when running on a mobile user-agent |
+
 ## Introduction
 
 This document describes a lightweight web application framework inspired by Angular but focused on performance and minimal final code size. The framework automates many routine development tasks, from project creation to building the final application.
