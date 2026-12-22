@@ -2,6 +2,11 @@
 
 Working rules for AI agents in this repository.
 
+## CRITICAL:
+
+- Always use `subagent-orchestrator` to solve tasks (unless your prompt starts with `[SUBAGENT]`)!
+- Never perform codebase searches or investigations yourself — ALWAYS delegate all discovery and lookup tasks to a subagent (unless your prompt starts with `[SUBAGENT]`)!
+
 ## 1. Task lifecycle
 
 Every task goes through this loop; details of each step live in the
