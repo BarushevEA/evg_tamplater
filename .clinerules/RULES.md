@@ -75,14 +75,19 @@ understand where the tasks live and how they must be tracked: read
 `tmp/active_tasks.md`, pick up the task's current `plan_v{N}.md`, resume from
 the tail of `log.md`, and append to `log.md` after each logical block.
 
-**Implementation phase:** When executing the steps from `plan_v{N}.md`, use the
-`subagent-orchestrator` skill to delegate the work to subagents. The skill will:
+**MANDATORY: Use subagent-orchestrator for ALL task execution.** When executing
+the steps from `plan_v{N}.md`, you MUST use the `subagent-orchestrator` skill to
+delegate the work to subagents. This is not optional — it applies to every task
+without exception. The skill will:
 1. Create an execution plan via a planner subagent
 2. Execute each step via executor subagents
 3. Verify results after each step
 
 This ensures context hygiene and keeps the main conversation focused on
-orchestration rather than implementation details.
+orchestration rather than implementation details. Inline execution (reading
+files, running commands, making edits directly in the main conversation) is
+FORBIDDEN for task implementation — it violates context hygiene rules and
+pollutes the main conversation window with bulky output.
 
 ## 4. Visual verification of demos
 
