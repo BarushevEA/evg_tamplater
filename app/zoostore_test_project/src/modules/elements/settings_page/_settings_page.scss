@@ -1,0 +1,63 @@
+@use "../../css/mixins";
+
+@mixin settings_page() {
+    .settings_page {
+        padding: 16px;
+    }
+
+    .legacy-demo {
+        margin-top: 20px;
+        padding: 15px;
+        border: 2px dashed #ff9800;
+        border-radius: 8px;
+
+        &__title {
+            color: #ff9800;
+            margin-top: 0;
+        }
+
+        &__description {
+            font-size: 0.9em;
+            color: #666;
+        }
+    }
+
+    .performance-panel {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid #2196f3;
+        border-radius: 8px;
+
+        &__title {
+            color: #2196f3;
+            margin-top: 0;
+        }
+    }
+
+    .metric-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 10px 0;
+        padding: 8px;
+        background: #f5f5f5;
+        border-radius: 4px;
+
+        &__label {
+            font-weight: bold;
+        }
+    }
+
+    .btn-toggle {
+        margin-top: 10px;
+        padding: 8px 16px;
+        background: #2196f3;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+
+        &:hover {
+            opacity: 0.85;
+        }
+    }
+}

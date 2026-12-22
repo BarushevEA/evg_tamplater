@@ -4,6 +4,10 @@ import {Catalog_page} from "../modules/elements/catalog_page/catalog_page";
 import {Cart_page} from "../modules/elements/cart_page/cart_page";
 import {Cart_item} from "../modules/elements/cart_item/cart_item";
 import {Cart_badge} from "../modules/elements/cart_badge/cart_badge";
+import {Account_page} from "../modules/elements/account_page/account_page";
+import {Profile_page} from "../modules/elements/profile_page/profile_page";
+import {Orders_page} from "../modules/elements/orders_page/orders_page";
+import {Settings_page} from "../modules/elements/settings_page/settings_page";
 import {getOption, REG_OPTIONS} from "qusi/libs/elements/registrator/registrator";
 import {AppRoot} from "../modules/elements/appRoot";
 import {APP_TAG_NAME} from "qusi/libs/elements/rootElements/managers/APP_TAG_NAME";
@@ -18,6 +22,10 @@ export const MODULES: REG_OPTIONS = [
     getOption(Cart_page, "app-cart_page", "APP_EXAMPLE_____MARKER_CART_PAGE"),
     getOption(Cart_item, "app-cart_item", "APP_EXAMPLE_____MARKER_CART_ITEM"),
     getOption(Cart_badge, "app-cart_badge", "APP_EXAMPLE_____MARKER_CART_BADGE"),
+    getOption(Account_page, "app-account_page", "APP_EXAMPLE_____MARKER_ACCOUNT_PAGE"),
+    getOption(Profile_page, "app-profile_page", "APP_EXAMPLE_____MARKER_PROFILE_PAGE"),
+    getOption(Orders_page, "app-orders_page", "APP_EXAMPLE_____MARKER_ORDERS_PAGE"),
+    getOption(Settings_page, "app-settings_page", "APP_EXAMPLE_____MARKER_SETTINGS_PAGE"),
 ];
 
 START_ROUTES_REGISTRATION();
