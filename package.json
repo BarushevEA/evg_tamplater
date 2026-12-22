@@ -49,6 +49,7 @@
     "libs/utils/",
     "libs/enums/",
     "libs/js/custom_element/",
+    "libs/TickGenerator/",
     "storage/empty_project_example/",
     "dist/types/"
   ],
