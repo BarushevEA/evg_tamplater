@@ -1,0 +1,72 @@
+@use "../../css/mixins";
+
+@mixin cart_item() {
+    .cart-card {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        background: #fff;
+    }
+
+    .cart-card_img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 6px;
+    }
+
+    .cart-card_body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .cart-card_name {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .cart-card_price {
+        color: #666;
+        font-size: 13px;
+    }
+
+    .cart-card_controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cart-card_btn {
+        width: 28px;
+        height: 28px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: #f5f5f5;
+        cursor: pointer;
+        font-size: 16px;
+    }
+
+    .cart-card_qty {
+        min-width: 24px;
+        text-align: center;
+    }
+
+    .cart-card_total {
+        font-weight: 600;
+        font-size: 15px;
+    }
+
+    .cart-card_remove {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 4px;
+        background: #ff4444;
+        color: white;
+        cursor: pointer;
+        font-size: 12px;
+    }
+}

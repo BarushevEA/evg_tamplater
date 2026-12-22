@@ -1,0 +1,14 @@
+<div class="cart-card">
+    <img class="cart-card_img" qsi-src="imgSrc" qsi-if="imgSrc">
+    <div class="cart-card_body">
+        <div class="cart-card_name">{{productName}}</div>
+        <div class="cart-card_price">{{priceLabel}}</div>
+        <div class="cart-card_controls">
+            <button class="cart-card_btn" qsi-click="decrease">−</button>
+            <span class="cart-card_qty">{{quantity}}</span>
+            <button class="cart-card_btn" qsi-click="increase">+</button>
+        </div>
+        <div class="cart-card_total">{{lineTotal}}</div>
+        <button class="cart-card_remove" qsi-click="remove">Удалить</button>
+    </div>
+</div>

@@ -1,6 +1,9 @@
 import {Category_tab} from "../modules/elements/category_tab/category_tab";
 import {Product_card} from "../modules/elements/product_card/product_card";
 import {Catalog_page} from "../modules/elements/catalog_page/catalog_page";
+import {Cart_page} from "../modules/elements/cart_page/cart_page";
+import {Cart_item} from "../modules/elements/cart_item/cart_item";
+import {Cart_badge} from "../modules/elements/cart_badge/cart_badge";
 import {getOption, REG_OPTIONS} from "qusi/libs/elements/registrator/registrator";
 import {AppRoot} from "../modules/elements/appRoot";
 import {APP_TAG_NAME} from "qusi/libs/elements/rootElements/managers/APP_TAG_NAME";
@@ -12,6 +15,9 @@ export const MODULES: REG_OPTIONS = [
     getOption(Catalog_page, "app-catalog_page", "APP_EXAMPLE_____MARKER_CATALOG_PAGE"),
     getOption(Product_card, "app-product_card", "APP_EXAMPLE_____MARKER_PRODUCT_CARD"),
     getOption(Category_tab, "app-category_tab", "APP_EXAMPLE_____MARKER_CATEGORY_TAB"),
+    getOption(Cart_page, "app-cart_page", "APP_EXAMPLE_____MARKER_CART_PAGE"),
+    getOption(Cart_item, "app-cart_item", "APP_EXAMPLE_____MARKER_CART_ITEM"),
+    getOption(Cart_badge, "app-cart_badge", "APP_EXAMPLE_____MARKER_CART_BADGE"),
 ];
 
 START_ROUTES_REGISTRATION();

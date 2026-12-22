@@ -7,4 +7,7 @@ exports.htmlTemplates = {
     "APP_EXAMPLE_____MARKER_CATALOG_PAGE": "catalog_page/catalog_page.html",
     "APP_EXAMPLE_____MARKER_PRODUCT_CARD": "product_card/product_card.html",
     "APP_EXAMPLE_____MARKER_CATEGORY_TAB": "category_tab/category_tab.html",
+    "APP_EXAMPLE_____MARKER_CART_PAGE": "cart_page/cart_page.html",
+    "APP_EXAMPLE_____MARKER_CART_ITEM": "cart_item/cart_item.html",
+    "APP_EXAMPLE_____MARKER_CART_BADGE": "cart_badge/cart_badge.html",
 };
