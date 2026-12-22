@@ -59,6 +59,7 @@
   - [How to run](#how-to-run)
   - [Where the screenshots are](#where-the-screenshots-are)
   - [Notes](#notes)
+- [Contributing](#contributing)
 
 ## API Reference
 
@@ -951,3 +952,7 @@ Screenshots of each demo are saved to `tmp/e2e-screenshots/` (gitignored).
   overridden via the `CHROME_PATH` environment variable.
 * E2E specs live in `e2e/` (not `test/`) and are not picked up by the default
   `npm test` run.
+
+## Contributing
+
+Please read our [Contributing guide](CONTRIBUTING.md) for details on how to contribute to this project.
