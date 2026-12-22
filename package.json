@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Qusi - QuickSimple: Emphasizes speed ('Quick') and simplicity ('Simple').",
   "main": "pm.js",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     "./libs/*": "./libs/*",
     "./pm.js": "./pm.js",
@@ -19,7 +20,8 @@
     "create_project": "node pm.js",
     "test": "mocha",
     "test:unit": "mocha",
-    "smoke": "ts-node e2e/buildDemos.ts && mocha --config .mocharc.e2e.json"
+    "smoke": "ts-node e2e/buildDemos.ts && mocha --config .mocharc.e2e.json",
+    "build:types": "tsc --project tsconfig.declarations.json"
   },
   "keywords": [
     "cli",
@@ -28,6 +30,14 @@
     "project-automation"
   ],
   "author": "Barushev Evgeny",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BarushevEA/evg_tamplater.git"
+  },
+  "homepage": "https://github.com/BarushevEA/evg_tamplater#readme",
+  "bugs": {
+    "url": "https://github.com/BarushevEA/evg_tamplater/issues"
+  },
   "engines": {
     "node": ">=22.0.0"
   },
@@ -39,7 +49,8 @@
     "libs/utils/",
     "libs/enums/",
     "libs/js/custom_element/",
-    "storage/empty_project_example/"
+    "storage/empty_project_example/",
+    "dist/types/"
   ],
   "dependencies": {
     "evg_observable": "^3.1.12"
