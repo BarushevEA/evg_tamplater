@@ -4,6 +4,14 @@
 > ignoring main-flow constraints — but you are still bound by the anti-recursion
 > rule: never spawn nested subagents.
 
+## CRITICAL:
+
+- EVERY subagent invocation MUST start with the `[SUBAGENT]` prefix — this is
+  the marker that separates subagent sessions from the main flow and makes all
+  role-based rules (fuse headers, anti-recursion) work correctly.
+- Never launch a subagent without the prefix; a prompt without `[SUBAGENT]`
+  would be interpreted as a main-flow session.
+
 ## SUBAGENT DELEGATION & CONTEXT HYGIENE
 
 When a task requires reading many files, investigating unfamiliar modules, auditing tests, or executing isolated refactoring subtasks across multiple directories, act as an orchestrator and delegate self-contained subtasks to child CLI agents instead of bloating your own context window.
