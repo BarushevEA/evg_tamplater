@@ -1,0 +1,17 @@
+<div class="catalog">
+    <div class="catalog_head">
+        <div class="catalog_title">{{filterLabel}}</div>
+        <input type="text" 
+               placeholder="Поиск товаров..." 
+               qsi-inject_to="searchQuery"
+               qsi-keydown="onSearchKeydown"
+               qsi-keyup="onSearchKeyup">
+    </div>
+    <div class="catalog_filters">
+        <div class="catalog_all" qsi-click="clearFilter">Все товары</div>
+        <app-category_tab qsi-for="categories"></app-category_tab>
+    </div>
+    <div class="catalog_grid">
+        <app-product_card qsi-for="visibleProducts"></app-product_card>
+    </div>
+</div>

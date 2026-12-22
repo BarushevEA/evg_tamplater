@@ -1,0 +1,12 @@
+<div class="card" qsi-dblclick="onDblClick">
+    <img class="card_img" qsi-src="productImage" qsi-if="productImage">
+    <div class="card_body">
+        <div class="card_name">{{productName}}</div>
+        <div class="card_desc">{{productDescription}}</div>
+        <div class="card_footer">
+            <div class="card_price">{{productPrice}}</div>
+            <div class="card_stock" qsi-cls="isOutOfStock?card_stock_out:" qsi-if="stockLabel">{{stockLabel}}</div>
+            <div class="card_btn" qsi-click="addToCart">В корзину</div>
+        </div>
+    </div>
+</div>
