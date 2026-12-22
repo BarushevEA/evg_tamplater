@@ -1,0 +1,20 @@
+@use "../../css/mixins";
+
+@mixin rating() {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    user-select: none;
+
+    .star {
+        font-size: 20px;
+    }
+
+    .star_filled {
+        color: #ffd700;
+    }
+
+    .star_empty {
+        color: #e0e0e0;
+    }
+}

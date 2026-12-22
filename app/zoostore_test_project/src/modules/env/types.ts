@@ -12,6 +12,7 @@ export interface IProduct {
     description: string;
     image?: string;
     stock: number;
+    rating?: number;
 }
 
 export interface ICartItem {

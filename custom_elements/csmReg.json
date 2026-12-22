@@ -8,5 +8,10 @@
     "version": "1, 0, 0",
     "destination": "../../../../custom_elements/button/distribution/settings/modules",
     "description": "Custom element for sharing"
+  },
+  "csm-csm-rating": {
+    "version": "1, 0, 0",
+    "destination": "../../../../custom_elements/csm_rating/distribution/settings/modules",
+    "description": "Product rating custom element"
   }
 }

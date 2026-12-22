@@ -1,5 +1,5 @@
 
-import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../libs/env/types";
+import {IChannel, OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
 import {IProduct} from "../../env/types";
 import {CART_SERVICE} from "../../services/cartService";
 
@@ -11,6 +11,7 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
     productImage: string;
     stockLabel: string;
     isOutOfStock: boolean;
+    ratingChannel!: IChannel;
     private product?: IProduct;
 
     constructor(readonly root: RootBehavior) {
@@ -61,6 +62,7 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
             this.isOutOfStock = true;
         }
         
+        this.ratingChannel?.sendMessage(product.rating ?? 0);
         this.root.detectChanges();
     }
 }

@@ -17,7 +17,7 @@
 | | 5 | zoostore_test_project | cart_flow | 🟡 важно | done | v1 | 2026-12-22 |
 | | 6 | zoostore_test_project | account_forms_subroutes | 🟡 важно | done | v1 | 2026-12-22 |
 | | 7 | zoostore_test_project | localization_and_timers | 🟡 важно | done | v1 | 2026-12-22 |
-| | 8 | zoostore_test_project | custom_element_integration | 🟢 мелочь | planned | v1 | 2026-12-22 |
+| | 8 | zoostore_test_project | custom_element_integration | 🟢 мелочь | done | v1 | 2026-12-22 |
 | | 9 | zoostore_test_project | smoke_integration | 🔴 критично | planned | v1 | 2026-12-22 |
 
 Все завершенные задачи переносятся в `completed_tasks.md`.

@@ -1,0 +1,7 @@
+@use "../elements/rating/rating";
+@use "mixins";
+
+.app {
+    @include mixins.normalizeSpace();
+    @include rating.rating();
+}
