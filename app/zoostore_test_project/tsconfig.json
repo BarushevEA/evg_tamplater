@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "allowSyntheticDefaultImports": true,
+    "noFallthroughCasesInSwitch": true,
+    "experimentalDecorators": true,
+    "noUnusedParameters": true,
+    "moduleResolution": "node",
+    "noImplicitReturns": true,
+    "esModuleInterop": true,
+    "noUnusedLocals": true,
+    "noImplicitAny": true,
+    "declaration": false,
+    "target": "ES2020",
+    "strict": false,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "lib": [
+      "es2021",
+      "dom"
+    ]
+  },
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist_dev",
+    "builds",
+    "dist"
+  ]
+}
