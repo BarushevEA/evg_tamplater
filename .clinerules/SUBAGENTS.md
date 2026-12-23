@@ -239,8 +239,9 @@ Notes:
   it as an error in the task itself.
 - An **interrupted** poll (tool call cancelled mid-execution) does NOT by
   itself tell you the subagent's state — it may have completed, failed, or
-  stalled. Re-issue the same poll command (or check the result file + `pgrep`)
-  to get the actual state before drawing conclusions.
+  stalled. Re-issue a poll (in a slightly varied form, per the vary-the-poll
+  rule in the Notes below) (or check the result file + `pgrep`) to get the actual state
+  before drawing conclusions.
 - Every poll command must finish inside that ~30s window: use the early-exit
   wait loop above, never a fixed `sleep` longer than ~28s (the poll itself
   would be killed mid-wait and look like an interruption).
@@ -252,6 +253,12 @@ Notes:
   scope. If the process is alive, keep polling (check the log tail for
   progress between polls).
 - Background execution does NOT change the one-at-a-time rule below.
+- **Vary the poll query:** vary every poll slightly — never re-run a
+  byte-identical poll command. Change at least one element each time (the
+  echo/marker label, the wait duration, or which diagnostic is checked —
+  result file, `pgrep` liveness, run-log tail, log byte count, last tool
+  action). Repeated identical polls can be mistaken for a loop and the flow
+  gets frozen.
 
 ### Mandatory Workflow
 1. Formulate a self-contained prompt with all necessary paths and constraints.
