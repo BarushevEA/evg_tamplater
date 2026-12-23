@@ -2,5 +2,55 @@
 @use "../../css/mixins";
 
 @mixin category_tab() {
+.category_tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.category_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.category_name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.category_tab.category_tab_hover {
+    background: var(--hover-overlay);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.category_tab.category_tab_hover .category_icon,
+.category_tab.category_tab_hover .category_name {
+    color: var(--primary);
+}
+
+.category_tab.category_tab_active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+
+.category_tab.category_tab_active .category_icon,
+.category_tab.category_tab_active .category_name {
+    color: var(--on-primary);
+}
 }
         

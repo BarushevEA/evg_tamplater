@@ -13,11 +13,11 @@
     }
 
     .timer_section {
-      background: #fff;
+      background: var(--surface);
       border-radius: 8px;
       padding: 1rem 1.5rem;
       margin-bottom: 1rem;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 1px 4px var(--shadow);
 
       h3 {
         margin: 0 0 0.75rem;
@@ -30,14 +30,14 @@
       font-weight: bold;
       text-align: center;
       margin: 0.5rem 0;
-      color: #2c3e50;
+      color: var(--text);
     }
 
     .frame_display {
       font-size: 1.2rem;
       text-align: center;
       margin: 0.5rem 0;
-      color: #34495e;
+      color: var(--secondary);
     }
 
     .timer_controls {
@@ -48,8 +48,8 @@
     }
 
     .toast {
-      background: #27ae60;
-      color: #fff;
+      background: var(--accent);
+      color: var(--on-primary);
       padding: 0.75rem 1rem;
       border-radius: 6px;
       margin-bottom: 0.75rem;
@@ -59,7 +59,7 @@
 
     .progress_bar {
       height: 8px;
-      background: #ecf0f1;
+      background: var(--surface-muted);
       border-radius: 4px;
       overflow: hidden;
       margin: 0.5rem 0;
@@ -67,7 +67,7 @@
       .progress_fill {
         height: 100%;
         width: 0%;
-        background: #3498db;
+        background: var(--primary);
         transition: width 0.1s linear;
 
         &.active {
@@ -78,7 +78,7 @@
     }
 
     .meter_info {
-      background: #f8f9fa;
+      background: var(--surface-muted);
       border-radius: 6px;
       padding: 0.75rem;
       margin-bottom: 0.75rem;
@@ -90,8 +90,8 @@
     }
 
     .btn_primary {
-      background: #3498db;
-      color: #fff;
+      background: var(--primary);
+      color: var(--on-primary);
       border: none;
       padding: 0.5rem 1rem;
       border-radius: 4px;
@@ -99,13 +99,17 @@
       font-size: 0.9rem;
 
       &:hover {
-        background: #2980b9;
+        background: var(--primary-hover);
+      }
+
+      &.active {
+        background: var(--accent);
       }
     }
 
     .btn_secondary {
-      background: #95a5a6;
-      color: #fff;
+      background: var(--secondary);
+      color: var(--on-primary);
       border: none;
       padding: 0.5rem 1rem;
       border-radius: 4px;
@@ -113,7 +117,7 @@
       font-size: 0.9rem;
 
       &:hover {
-        background: #7f8c8d;
+        background: var(--text-muted);
       }
     }
   }

@@ -2,5 +2,95 @@
 @use "../../css/mixins";
 
 @mixin product_card() {
+.card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px var(--shadow);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px var(--shadow);
+}
+
+.card_img {
+    display: block;
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+.card_body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+}
+
+.card_name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.card_desc {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+csm-csm-rating {
+    display: block;
+}
+
+.card_footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.card_price {
+    font-size: 18px;
+    font-weight: bold;
+    color: var(--text);
+}
+
+.card_stock {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.card_stock.card_stock_out {
+    font-weight: bold;
+    color: var(--danger);
+}
+
+.card_btn {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-primary);
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.card_btn:hover {
+    background: var(--primary-hover);
+}
 }
         

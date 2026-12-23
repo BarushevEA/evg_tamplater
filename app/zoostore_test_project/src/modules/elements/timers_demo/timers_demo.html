@@ -6,7 +6,7 @@
         <h3>⏱ {{txtSessionTimer}} (GInterval)</h3>
         <p class="timer_display">{{txtSecondsLabel}}{{sessionSeconds}}</p>
         <div class="timer_controls">
-            <button qsi-click="startSession" class="btn_primary" qsi-cls="intervalRunning">▶ {{txtStartBtn}}</button>
+            <button qsi-click="startSession" class="btn_primary" qsi-cls="active:intervalRunning">▶ {{txtStartBtn}}</button>
             <button qsi-click="stopSession" class="btn_secondary">⏹ {{txtStopBtn}}</button>
         </div>
     </div>
@@ -25,7 +25,7 @@
         <h3>🎞 {{txtAnimationTitle}} (GAnimationFrame)</h3>
         <p class="frame_display">{{txtFramesLabel}}{{frameCount}}</p>
         <div class="progress_bar">
-            <div class="progress_fill" qsi-cls="animationRunning"></div>
+            <div class="progress_fill" qsi-cls="active:animationRunning"></div>
         </div>
         <div class="timer_controls">
             <button qsi-click="startAnimation" class="btn_primary">▶ {{txtStartBtn}}</button>

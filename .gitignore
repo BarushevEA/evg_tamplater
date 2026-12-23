@@ -64,3 +64,4 @@ fabric.properties
 yarn.lock
 /dist_dev/
 /tmp/
+/tmp/*

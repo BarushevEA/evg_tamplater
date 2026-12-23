@@ -7,6 +7,7 @@ const DEMOS = [
   'perfume_store',
   'home_organizer',
   'routing_collections',
+  'zoostore_test_project',
 ];
 
 const repoRoot = path.join(__dirname, '..');

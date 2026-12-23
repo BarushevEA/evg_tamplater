@@ -1,3 +1,6 @@
+@use "../../css/mixins";
+
+@mixin cart_page() {
 .cart {
     padding: 20px;
     max-width: 800px;
@@ -10,7 +13,7 @@
     }
 
     &_empty {
-        color: #666;
+        color: var(--text-muted);
         font-size: 16px;
         padding: 20px 0;
     }
@@ -20,7 +23,7 @@
     }
 
     &_footer {
-        border-top: 1px solid #ddd;
+        border-top: 1px solid var(--border);
         padding-top: 20px;
     }
 
@@ -38,7 +41,7 @@
         &_value {
             font-size: 20px;
             font-weight: bold;
-            color: #2c3e50;
+            color: var(--text);
         }
     }
 
@@ -55,13 +58,14 @@
         text-align: center;
 
         &_checkout {
-            background-color: #27ae60;
-            color: white;
+            background-color: var(--accent);
+            color: var(--on-primary);
         }
 
         &_continue {
-            background-color: #3498db;
-            color: white;
+            background-color: var(--primary);
+            color: var(--on-primary);
         }
     }
+}
 }

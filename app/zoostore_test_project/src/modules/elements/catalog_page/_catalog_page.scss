@@ -1,6 +1,75 @@
-
 @use "../../css/mixins";
 
 @mixin catalog_page() {
+.catalog {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+    color: var(--text);
 }
-        
+
+.catalog_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.catalog_title {
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--text);
+}
+
+.catalog_head input {
+    flex: 1 1 240px;
+    max-width: 360px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+}
+
+.catalog_head input:focus {
+    border-color: var(--primary);
+    outline: 2px solid var(--primary);
+}
+
+.catalog_head input::placeholder {
+    color: var(--text-muted);
+}
+
+.catalog_filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.catalog_all {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.catalog_all:hover {
+    background: var(--hover-overlay);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.catalog_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+}

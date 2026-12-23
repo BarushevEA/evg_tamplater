@@ -5,9 +5,9 @@
         display: flex;
         gap: 12px;
         padding: 12px;
-        border: 1px solid #e0e0e0;
+        border: 1px solid var(--border);
         border-radius: 8px;
-        background: #fff;
+        background: var(--surface);
     }
 
     .cart-card_img {
@@ -30,7 +30,7 @@
     }
 
     .cart-card_price {
-        color: #666;
+        color: var(--text-muted);
         font-size: 13px;
     }
 
@@ -43,9 +43,9 @@
     .cart-card_btn {
         width: 28px;
         height: 28px;
-        border: 1px solid #ccc;
+        border: 1px solid var(--border);
         border-radius: 4px;
-        background: #f5f5f5;
+        background: var(--bg);
         cursor: pointer;
         font-size: 16px;
     }
@@ -64,8 +64,8 @@
         padding: 6px 12px;
         border: none;
         border-radius: 4px;
-        background: #ff4444;
-        color: white;
+        background: var(--danger-bright);
+        color: var(--on-primary);
         cursor: pointer;
         font-size: 12px;
     }

@@ -1,5 +1,19 @@
-.cart_badge {
-  font-size: 1.2rem;
-  padding: 0.5rem;
-  white-space: nowrap;
+@use "../../css/mixins";
+
+@mixin cart_badge() {
+    .cart_badge {
+        display: inline-block;
+        font-size: 1.2rem;
+        padding: 4px 12px;
+        white-space: nowrap;
+        line-height: 1.2;
+        background: var(--danger);
+        color: var(--on-primary);
+        border-radius: 999px;
+
+        &:empty {
+            display: none;
+            padding: 0;
+        }
+    }
 }

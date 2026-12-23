@@ -1,0 +1,45 @@
+@use "../../css/mixins";
+
+@mixin profile_page() {
+    .profile_page {
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+
+        h3 {
+            margin-top: 0;
+        }
+
+        p {
+            color: var(--text-muted);
+        }
+
+        .profile_theme {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .profile_theme_label {
+            color: var(--text);
+        }
+
+        .profile_theme_button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 999px;
+            background: var(--primary);
+            color: var(--on-primary);
+            cursor: pointer;
+
+            &:hover {
+                background: var(--primary-hover);
+            }
+        }
+    }
+}

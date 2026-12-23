@@ -1,0 +1,18 @@
+@use "../../css/mixins";
+
+@mixin orders_page() {
+    .orders_page {
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+
+        h3 {
+            margin-top: 0;
+        }
+
+        p {
+            color: var(--text-muted);
+        }
+    }
+}

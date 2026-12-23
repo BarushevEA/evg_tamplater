@@ -1,0 +1,47 @@
+// Theme variables: plain CSS, emitted as-is (not a @mixin).
+// Light is the default; dark overrides via html[data-theme="dark"].
+// CSS is injected as a plain <style> in document.head (light DOM),
+// so :root / html[data-theme] variables inherit into every component.
+:root {
+  --bg: #f5f5f5;
+  --surface: #fff;
+  --surface-muted: #f8f9fa;
+  --text: #2c3e50;
+  --text-muted: #666;
+  --border: #e0e0e0;
+  --primary: #3498db;
+  --primary-hover: #2980b9;
+  --accent: #27ae60;
+  --danger: #e74c3c;
+  --danger-bright: #ff4444;
+  --info: #2196f3;
+  --info-strong: #1565c0;
+  --info-soft: rgba(33, 150, 243, .08);
+  --warning: #ff9800;
+  --on-primary: #fff;
+  --secondary: #34495e;
+  --hover-overlay: rgba(0, 0, 0, .1);
+  --shadow: rgba(0, 0, 0, .1);
+}
+
+html[data-theme="dark"] {
+  --bg: #141824;
+  --surface: #1f2433;
+  --surface-muted: #2b3247;
+  --text: #e9edf3;
+  --text-muted: #a8b2c4;
+  --border: #3d465e;
+  --primary: #5da9e8;
+  --primary-hover: #82bcF0;
+  --accent: #45d483;
+  --danger: #ef7060;
+  --danger-bright: #ff6b6b;
+  --info: #6db9f5;
+  --info-strong: #9ccdf7;
+  --info-soft: rgba(109, 185, 245, .12);
+  --warning: #ffb74d;
+  --on-primary: #fff;
+  --secondary: #9aa8c0;
+  --hover-overlay: rgba(255, 255, 255, .12);
+  --shadow: rgba(0, 0, 0, .4);
+}

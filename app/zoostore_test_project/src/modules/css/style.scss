@@ -1,15 +1,48 @@
+@use "theme";
 @use "../elements/category_tab/category_tab";
 @use "../elements/product_card/product_card";
 @use "../elements/catalog_page/catalog_page";
+@use "../elements/cart_page/cart_page";
+@use "../elements/cart_item/cart_item";
+@use "../elements/cart_badge/cart_badge";
+@use "../elements/account_page/account_page";
+@use "../elements/profile_page/profile_page";
+@use "../elements/orders_page/orders_page";
 @use "../elements/settings_page/settings_page";
 @use "../elements/lang_switcher/lang_switcher";
 @use "../elements/timers_demo/timers_demo";
 @use "mixins";
 
 .app {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+
+  .app_header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+
+  .app_view {
+    padding: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
   @include category_tab.category_tab();
   @include product_card.product_card();
   @include catalog_page.catalog_page();
+  @include cart_page.cart_page();
+  @include cart_item.cart_item();
+  @include cart_badge.cart_badge();
+  @include account_page.account_page();
+  @include profile_page.profile_page();
+  @include orders_page.orders_page();
   @include settings_page.settings_page();
   @include lang_switcher.lang_switcher();
   @include timers_demo.timers_demo();

@@ -23,4 +23,4 @@ REGISTER_ROUTES(
     mergeRouteCollections(main, cart, account, timers)
 );
 
-setBrowserRoutingMode(BROWSER_ROUTING.SHOW);
+setBrowserRoutingMode(BROWSER_ROUTING.HIDDEN);

@@ -7,6 +7,8 @@ export interface SmokePageOptions {
   url: string;
   screenshotPath: string;
   renderedSelector?: string;
+  /** Optional: navigate to a different page/route before capturing the screenshot. */
+  navigateTo?: (session: CdpSession) => Promise<void>;
 }
 
 export interface SmokePageResult {
@@ -241,6 +243,12 @@ async function runSmokePage(options: SmokePageOptions): Promise<SmokePageResult>
       // page may have loaded before Page.enable — continue anyway
     }
     await sleep(SETTLE_DELAY_MS);
+
+    // Optional: navigate to a different page/route before capturing the screenshot.
+    if (options.navigateTo) {
+      await options.navigateTo(session);
+      await sleep(SETTLE_DELAY_MS);
+    }
 
     let rendered = true;
     if (options.renderedSelector) {

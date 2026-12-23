@@ -10,7 +10,7 @@
     border-radius: 4px;
     font-size: 0.85rem;
     &:hover {
-      background: rgba(0,0,0,0.1);
+      background: var(--hover-overlay);
     }
   }
 }

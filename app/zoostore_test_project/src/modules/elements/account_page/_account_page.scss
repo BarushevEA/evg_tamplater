@@ -1,0 +1,161 @@
+@use "../../css/mixins";
+
+@mixin account_page() {
+    .account_page {
+        padding: 20px;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .account_header {
+        margin-bottom: 20px;
+
+        h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+    }
+
+    .account_status {
+        padding: 10px 15px;
+        margin-bottom: 15px;
+        border: 1px solid var(--info);
+        border-radius: 6px;
+        background: var(--info-soft);
+        color: var(--info-strong);
+    }
+
+    .account_form {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+
+        h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+    }
+
+    .form_group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 12px;
+
+        label {
+            font-size: 0.9em;
+            color: var(--text-muted);
+        }
+
+        input {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 1em;
+        }
+    }
+
+    .btn_primary {
+        padding: 8px 16px;
+        background: var(--accent);
+        color: var(--on-primary);
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover {
+            opacity: 0.9;
+        }
+    }
+
+    .btn_secondary {
+        padding: 8px 16px;
+        background: var(--danger);
+        color: var(--on-primary);
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover {
+            opacity: 0.9;
+        }
+    }
+
+    .form_toggle {
+        margin-top: 12px;
+        font-size: 0.9em;
+        color: var(--text-muted);
+
+        a {
+            color: var(--info);
+        }
+    }
+
+    .account_user_panel {
+        .user_info {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+
+            h3 {
+                margin-top: 0;
+            }
+
+            p {
+                margin: 6px 0;
+                color: var(--text-muted);
+            }
+        }
+    }
+
+    .order_search {
+        margin-bottom: 20px;
+
+        h4 {
+            margin-bottom: 8px;
+        }
+
+        input {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 1em;
+            margin-right: 8px;
+        }
+    }
+
+    .btn_search {
+        padding: 8px 14px;
+        background: var(--info);
+        color: var(--on-primary);
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+
+        &:hover {
+            opacity: 0.9;
+        }
+    }
+
+    .account-nav {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+
+        button {
+            padding: 8px 16px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+
+            &:hover {
+                background: var(--surface-muted);
+            }
+        }
+    }
+}

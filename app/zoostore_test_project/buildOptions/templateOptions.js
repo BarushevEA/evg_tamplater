@@ -11,6 +11,9 @@ exports.htmlTemplates = {
     "APP_EXAMPLE_____MARKER_CART_ITEM": "cart_item/cart_item.html",
     "APP_EXAMPLE_____MARKER_CART_BADGE": "cart_badge/cart_badge.html",
     "APP_EXAMPLE_____MARKER_ACCOUNT_PAGE": "account_page/account_page.html",
+    "APP_EXAMPLE_____MARKER_PROFILE_PAGE": "profile_page/profile_page.html",
+    "APP_EXAMPLE_____MARKER_ORDERS_PAGE": "orders_page/orders_page.html",
+    "APP_EXAMPLE_____MARKER_SETTINGS_PAGE": "settings_page/settings_page.html",
     "APP_EXAMPLE_____MARKER_LANG_SWITCHER": "lang_switcher/lang_switcher.html",
     "APP_EXAMPLE_____MARKER_TIMERS_DEMO": "timers_demo/timers_demo.html",
 };
