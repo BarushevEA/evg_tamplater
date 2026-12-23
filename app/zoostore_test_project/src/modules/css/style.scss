@@ -1,6 +1,7 @@
 @use "theme";
 @use "../elements/category_tab/category_tab";
 @use "../elements/product_card/product_card";
+@use "../elements/product_detail/product_detail";
 @use "../elements/catalog_page/catalog_page";
 @use "../elements/cart_page/cart_page";
 @use "../elements/cart_item/cart_item";
@@ -36,6 +37,7 @@
 
   @include category_tab.category_tab();
   @include product_card.product_card();
+  @include product_detail.product_detail();
   @include catalog_page.catalog_page();
   @include cart_page.cart_page();
   @include cart_item.cart_item();

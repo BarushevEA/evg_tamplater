@@ -20,9 +20,21 @@ export interface ICartItem {
     quantity: number;
 }
 
+export type OrderStatus = "new" | "processing" | "shipped" | "delivered" | "cancelled";
+
+export interface IOrder {
+    id: string;
+    date: string;
+    items: ICartItem[];
+    total: number;
+    status: OrderStatus;
+    userId?: string;
+}
+
 export interface IUser {
     id: string;
     username: string;
     email: string;
+    password: string;
     role: 'customer' | 'admin';
 }

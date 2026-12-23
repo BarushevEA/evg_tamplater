@@ -2,6 +2,8 @@ import {OnCreate, OnDestroy, OnInit, OnMessage, RootBehavior} from "qusi/libs/en
 import {ICartItem} from "../../env/types";
 import {CART_SERVICE} from "../../services/cartService";
 import {CATALOG_SERVICE} from "../../services/catalogService";
+import {LOCALIZATION_SERVICE} from "../../services/localizationService";
+import {cartTxt} from "../../env/Languages";
 
 export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
     name: string;
@@ -10,6 +12,7 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
     priceLabel: string;
     quantity: number;
     lineTotal: string;
+    txtRemove: string = "";
     private productId?: string;
 
     constructor(readonly root: RootBehavior) {
@@ -25,9 +28,20 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
         this.root.onMessage$<ICartItem>().subscribe((item: ICartItem) => {
             this.applyItem(item);
         });
+        this.root.collect(
+            LOCALIZATION_SERVICE.onLocaleChange(() => {
+                this.refreshTexts();
+                this.root.detectChanges();
+            })
+        );
     }
 
     onInit(): void {
+        this.refreshTexts();
+    }
+
+    refreshTexts(): void {
+        this.txtRemove = LOCALIZATION_SERVICE.getText(cartTxt.remove);
     }
 
     onDestroy(): void {

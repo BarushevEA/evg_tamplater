@@ -1,6 +1,7 @@
 import {CSM_CSM_RATING} from "../../../../custom_elements/csm_rating/distribution/settings/modules";
 import {Category_tab} from "../modules/elements/category_tab/category_tab";
 import {Product_card} from "../modules/elements/product_card/product_card";
+import {Product_detail} from "../modules/elements/product_detail/product_detail";
 import {Catalog_page} from "../modules/elements/catalog_page/catalog_page";
 import {Cart_page} from "../modules/elements/cart_page/cart_page";
 import {Cart_item} from "../modules/elements/cart_item/cart_item";
@@ -22,6 +23,7 @@ export const MODULES: REG_OPTIONS = [
     getOption(AppRoot, APP_TAG_NAME, "APP_EXAMPLE_____ROOT"),
     getOption(Catalog_page, "app-catalog_page", "APP_EXAMPLE_____MARKER_CATALOG_PAGE"),
     getOption(Product_card, "app-product_card", "APP_EXAMPLE_____MARKER_PRODUCT_CARD"),
+    getOption(Product_detail, "app-product_detail", "APP_EXAMPLE_____MARKER_PRODUCT_DETAIL"),
     getOption(Category_tab, "app-category_tab", "APP_EXAMPLE_____MARKER_CATEGORY_TAB"),
     getOption(Cart_page, "app-cart_page", "APP_EXAMPLE_____MARKER_CART_PAGE"),
     getOption(Cart_item, "app-cart_item", "APP_EXAMPLE_____MARKER_CART_ITEM"),

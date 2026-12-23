@@ -12,5 +12,9 @@
     &:hover {
       background: var(--hover-overlay);
     }
+    &.active {
+      background: var(--hover-overlay);
+      font-weight: 600;
+    }
   }
 }

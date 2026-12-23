@@ -87,9 +87,20 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
             this.frameCount++;
             this.root.detectChanges();
         });
+
+        this.root.collect(
+            LOCALIZATION_SERVICE.onLocaleChange(() => {
+                this.refreshTexts();
+                this.root.detectChanges();
+            })
+        );
     }
 
     onInit(): void {
+        this.refreshTexts();
+    }
+
+    refreshTexts(): void {
         this.txtPageTitle = LOCALIZATION_SERVICE.getText(timersTxt.pageTitle);
         this.txtSessionTimer = LOCALIZATION_SERVICE.getText(timersTxt.sessionTimer);
         this.txtToastTitle = LOCALIZATION_SERVICE.getText(timersTxt.toastTitle);

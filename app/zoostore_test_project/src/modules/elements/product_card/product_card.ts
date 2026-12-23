@@ -1,7 +1,11 @@
 
 import {IChannel, OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
+import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
 import {IProduct} from "../../env/types";
+import {CATALOG_SERVICE} from "../../services/catalogService";
 import {CART_SERVICE} from "../../services/cartService";
+import {LOCALIZATION_SERVICE} from "../../services/localizationService";
+import {catalogTxt} from "../../env/Languages";
 
 export class Product_card implements OnInit, OnCreate, OnDestroy {
     name: string;
@@ -11,6 +15,9 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
     productImage: string;
     stockLabel: string;
     isOutOfStock: boolean;
+    txtAddToCart: string = "";
+    txtInStock: string = "";
+    txtOutOfStock: string = "";
     ratingChannel!: IChannel;
     private product?: IProduct;
 
@@ -28,19 +35,38 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
         this.root.onMessage$<IProduct>().subscribe((product: IProduct) => {
             this.applyProduct(product);
         });
+        this.root.collect(
+            LOCALIZATION_SERVICE.onLocaleChange(() => {
+                this.refreshTexts();
+                this.root.detectChanges();
+            })
+        );
     }
 
     onInit(): void {
+        this.refreshTexts();
+    }
+
+    refreshTexts(): void {
+        this.txtAddToCart = LOCALIZATION_SERVICE.getText(catalogTxt.addToCart);
+        this.txtInStock = LOCALIZATION_SERVICE.getText(catalogTxt.inStock);
+        this.txtOutOfStock = LOCALIZATION_SERVICE.getText(catalogTxt.outOfStock);
+        if (this.product) this.updateStockLabel();
     }
 
     onDestroy(): void {
     }
 
-    onDblClick(): void {
-        console.log("Quick view for product:", this.product?.name);
+    openProduct(): void {
+        if (!this.product) return;
+        CATALOG_SERVICE.selectProduct(this.product.id);
+        ROUTE().SHOW_PAGE("PRODUCT");
     }
 
-    addToCart(): void {
+    addToCart(evt: MouseEvent): void {
+        // Prevent the click from bubbling to the card's qsi-click handler,
+        // which would otherwise navigate to the product detail page.
+        evt?.stopPropagation();
         if (this.product) CART_SERVICE.add(this.product.id);
     }
 
@@ -53,16 +79,20 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
         // Format price with ₽ suffix
         this.productPrice = product.price + "₽";
         
-        // Calculate stock label
-        if (product.stock > 0) {
-            this.stockLabel = "В наличии: " + product.stock;
-            this.isOutOfStock = false;
-        } else {
-            this.stockLabel = "Нет в наличии";
-            this.isOutOfStock = true;
-        }
+        this.updateStockLabel();
         
         this.ratingChannel?.sendMessage(product.rating ?? 0);
         this.root.detectChanges();
+    }
+
+    private updateStockLabel(): void {
+        if (!this.product) return;
+        if (this.product.stock > 0) {
+            this.stockLabel = (this.txtInStock || LOCALIZATION_SERVICE.getText(catalogTxt.inStock)) + ": " + this.product.stock;
+            this.isOutOfStock = false;
+        } else {
+            this.stockLabel = this.txtOutOfStock || LOCALIZATION_SERVICE.getText(catalogTxt.outOfStock);
+            this.isOutOfStock = true;
+        }
     }
 }

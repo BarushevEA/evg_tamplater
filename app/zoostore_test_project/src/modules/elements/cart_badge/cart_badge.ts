@@ -1,4 +1,5 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
+import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
 import {CART_SERVICE, cartItems$} from "../../services/cartService";
 
 export class Cart_badge implements OnInit, OnCreate, OnDestroy {
@@ -23,6 +24,10 @@ export class Cart_badge implements OnInit, OnCreate, OnDestroy {
     }
 
     onDestroy(): void {
+    }
+
+    goToCart(): void {
+        ROUTE().SHOW_PAGE("CART");
     }
 
     private updateCount(): void {

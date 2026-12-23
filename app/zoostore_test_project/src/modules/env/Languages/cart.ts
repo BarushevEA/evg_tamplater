@@ -22,6 +22,14 @@ export const cartTxt: ICartTxt = {
         [LOCATION.EN]: "Continue Shopping",
         [LOCATION.UA]: "Продовжити покупки"
     },
+    orderConfirmed: {
+        [LOCATION.EN]: "Order placed successfully!",
+        [LOCATION.UA]: "Замовлення оформлено!"
+    },
+    orderIdLabel: {
+        [LOCATION.EN]: "Order ID: ",
+        [LOCATION.UA]: "Номер замовлення: "
+    },
     remove: {
         [LOCATION.EN]: "Remove",
         [LOCATION.UA]: "Видалити"

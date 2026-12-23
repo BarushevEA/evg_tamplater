@@ -1,39 +1,23 @@
 <div class="settings_page">
-    <h3>Настройки аккаунта</h3>
-    <p>Управление настройками и безопасностью.</p>
+    <h3>{{txtSettingsTitle}}</h3>
+    <p>{{txtSettingsSubtitle}}</p>
 
-    <!-- Legacy Element Handlers Demo Section (spec #10 - DEMO ONLY) -->
-    <!-- NOTE: This demonstrates the legacy qsi-handle pattern for compatibility purposes only. -->
-    <!-- New code should use modern event binding patterns (qsi-click, qsi-change, etc.) -->
-    <section class="legacy-demo">
-        <h4 class="legacy-demo__title">⚠️ Legacy Element Handlers (Demo Only)</h4>
-        <p class="legacy-demo__description">These elements demonstrate the legacy qsi-handle attribute pattern:</p>
-        
-        <div qsi-handle="handleElement">Static content 1 - Legacy handler applied</div>
-        <div qsi-handle="handleElement">Dynamic content with binding</div>
-        <span qsi-handle="handleElementExtra">Extra handler element</span>
-        
-        <div qsi-handle="handleElementExtra">
-            {{monitoringEnabled}}
-        </div>
+    <section class="settings_user" qsi-if="isLoggedIn">
+        <h4>{{txtLoggedInAs}} {{displayUsername}}</h4>
+        <p>{{txtUsernameLabel}} {{displayUsername}}</p>
+        <p>{{txtEmailLabel}} {{displayEmail}}</p>
+        <p>{{txtRoleLabel}} {{displayRole}}</p>
+    </section>
+    <p class="settings_guest" qsi-if="!isLoggedIn">{{txtNotLoggedIn}}</p>
+
+    <section class="settings_theme">
+        <span class="settings_theme__label">{{txtThemeLabel}}: {{theme}}</span>
+        <button class="settings_action-btn" qsi-click="toggleTheme">{{txtToggleTheme}}</button>
     </section>
 
-    <!-- Performance Monitoring Panel -->
-    <section class="performance-panel">
-        <h4 class="performance-panel__title">📊 Performance Metrics</h4>
-        
-        <div class="metric-row">
-            <label class="metric-row__label">FPS:</label>
-            {{fpsDisplay}}
-        </div>
-        
-        <div class="metric-row">
-            <label class="metric-row__label">Render time (ms):</label>
-            {{renderTimeDisplay}}
-        </div>
-        
-        <button qsi-click="toggleMetrics" class="btn-toggle">
-            Toggle Monitoring
-        </button>
+    <section class="settings_language">
+        <span class="settings_language__label">{{txtLanguageLabel}}: {{txtCurrentLocale}} {{currentLocale}}</span>
+        <button class="settings_locale-btn" qsi-click="setEn">EN</button>
+        <button class="settings_locale-btn" qsi-click="setUa">UA</button>
     </section>
 </div>

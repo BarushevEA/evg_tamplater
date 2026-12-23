@@ -14,5 +14,14 @@
         p {
             color: var(--text-muted);
         }
+
+        .orders_list {
+            white-space: pre-line;
+            line-height: 1.5;
+        }
+
+        .orders_empty {
+            color: var(--text-muted);
+        }
     }
 }

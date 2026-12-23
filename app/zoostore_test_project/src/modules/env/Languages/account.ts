@@ -62,6 +62,14 @@ export const accountTxt: IAccountTxt = {
         [LOCATION.EN]: "Orders",
         [LOCATION.UA]: "Замовлення"
     },
+    ordersSubtitle: {
+        [LOCATION.EN]: "Order history and delivery statuses.",
+        [LOCATION.UA]: "Історія замовлень і статуси доставки."
+    },
+    ordersEmpty: {
+        [LOCATION.EN]: "No orders yet.",
+        [LOCATION.UA]: "Поки що немає замовлень."
+    },
     settingsTitle: {
         [LOCATION.EN]: "Settings",
         [LOCATION.UA]: "Налаштування"
@@ -113,5 +121,53 @@ export const accountTxt: IAccountTxt = {
     settingsNav: {
         [LOCATION.EN]: "Settings",
         [LOCATION.UA]: "Налаштування"
+    },
+    loggedInAs: {
+        [LOCATION.EN]: "You are logged in as",
+        [LOCATION.UA]: "Ви увійшли як"
+    },
+    roleLabel: {
+        [LOCATION.EN]: "Role",
+        [LOCATION.UA]: "Роль"
+    },
+    orderSearchTitle: {
+        [LOCATION.EN]: "Search orders",
+        [LOCATION.UA]: "Пошук за замовленнями"
+    },
+    searchBtn: {
+        [LOCATION.EN]: "Find",
+        [LOCATION.UA]: "Знайти"
+    },
+    themeLabel: {
+        [LOCATION.EN]: "Theme",
+        [LOCATION.UA]: "Тема"
+    },
+    toggleThemeBtn: {
+        [LOCATION.EN]: "Switch theme",
+        [LOCATION.UA]: "Перемкнути тему"
+    },
+    pleaseLogin: {
+        [LOCATION.EN]: "Please log in to view your profile.",
+        [LOCATION.UA]: "Увійдіть, щоб переглянути профіль."
+    },
+    profileHint: {
+        [LOCATION.EN]: "You can edit your profile here.",
+        [LOCATION.UA]: "Тут можна редагувати профіль."
+    },
+    settingsSubtitle: {
+        [LOCATION.EN]: "Manage your appearance, language and account.",
+        [LOCATION.UA]: "Керуйте зовнішнім виглядом, мовою та обліковим записом."
+    },
+    languageLabel: {
+        [LOCATION.EN]: "Language",
+        [LOCATION.UA]: "Мова"
+    },
+    currentLocaleLabel: {
+        [LOCATION.EN]: "Current locale",
+        [LOCATION.UA]: "Поточна мова"
+    },
+    notLoggedIn: {
+        [LOCATION.EN]: "You are not logged in.",
+        [LOCATION.UA]: "Ви не увійшли в обліковий запис."
     }
 };

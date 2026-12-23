@@ -5,50 +5,37 @@
         padding: 16px;
     }
 
-    .legacy-demo {
-        margin-top: 20px;
-        padding: 15px;
-        border: 2px dashed var(--warning);
-        border-radius: 8px;
-
-        &__title {
-            color: var(--warning);
-            margin-top: 0;
-        }
-
-        &__description {
-            font-size: 0.9em;
-            color: var(--text-muted);
-        }
-    }
-
-    .performance-panel {
+    .settings_user {
         margin-top: 20px;
         padding: 15px;
         border: 1px solid var(--info);
         border-radius: 8px;
-
-        &__title {
-            color: var(--info);
-            margin-top: 0;
-        }
     }
 
-    .metric-row {
+    .settings_guest {
+        margin-top: 20px;
+        color: var(--text-muted);
+    }
+
+    .settings_theme,
+    .settings_language {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid var(--info);
+        border-radius: 8px;
         display: flex;
-        justify-content: space-between;
-        margin: 10px 0;
-        padding: 8px;
-        background: var(--bg);
-        border-radius: 4px;
-
-        &__label {
-            font-weight: bold;
-        }
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
     }
 
-    .btn-toggle {
-        margin-top: 10px;
+    .settings_theme__label,
+    .settings_language__label {
+        font-weight: bold;
+    }
+
+    .settings_action-btn,
+    .settings_locale-btn {
         padding: 8px 16px;
         background: var(--info);
         color: var(--on-primary);

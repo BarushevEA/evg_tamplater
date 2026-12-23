@@ -1,0 +1,16 @@
+<div class="product_detail">
+    <div class="product_detail_back" qsi-click="goBack">{{txtBack}}</div>
+    <div class="product_detail_notfound" qsi-if="!hasProduct">{{txtProductNotFound}}</div>
+    <div class="product_detail_body" qsi-if="hasProduct">
+        <img class="product_detail_img" qsi-src="productImage" qsi-if="productImage">
+        <div class="product_detail_info">
+            <div class="product_detail_name">{{productName}}</div>
+            <div class="product_detail_category"><span class="product_detail_category_label">{{txtCategoryLabel}}</span>{{productCategory}}</div>
+            <div class="product_detail_desc">{{productDescription}}</div>
+            <div class="product_detail_price">{{productPrice}}</div>
+            <div class="product_detail_stock" qsi-cls="isOutOfStock?product_detail_stock_out:" qsi-if="stockLabel">{{stockLabel}}</div>
+            <div class="product_detail_btn" qsi-click="addToCart">{{txtAddToCart}}</div>
+        </div>
+    </div>
+</div>
+

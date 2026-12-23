@@ -1,4 +1,4 @@
-import {ICategory, IProduct, IUser} from "./types";
+import {ICategory, IOrder, IProduct, IUser} from "./types";
 
 export const CATEGORIES: ICategory[] = [
     {id: "dog-food", name: "Корма для собак", icon: "🐕"},
@@ -8,6 +8,35 @@ export const CATEGORIES: ICategory[] = [
     {id: "rodents", name: "Товары для грызунов", icon: "🐹"},
 ];
 
+// Self-contained data-URI SVG placeholder, following the proven
+// perfume_store pattern (env/visuals.ts makeBottleImage): qsi-src sets
+// img.src verbatim (libs rootUtils changeSource), so a data URI needs no
+// asset file and no build-pipeline change — the build only copies
+// css/assets/fonts (templateHandler.js:11-13).
+const CATEGORY_VISUALS: Record<string, {icon: string, colorA: string, colorB: string}> = {
+    "dog-food": {icon: "🐕", colorA: "#f59e0b", colorB: "#92400e"},
+    "cat-toys": {icon: "🐱", colorA: "#ec4899", colorB: "#9d174d"},
+    "aquarium": {icon: "🐠", colorA: "#38bdf8", colorB: "#075985"},
+    "birds": {icon: "🦜", colorA: "#34d399", colorB: "#065f46"},
+    "rodents": {icon: "🐹", colorA: "#a78bfa", colorB: "#5b21b6"},
+};
+
+const makeProductImage = (category: string, name: string): string => {
+    const visual = CATEGORY_VISUALS[category] ?? {icon: "🐾", colorA: "#94a3b8", colorB: "#334155"};
+    const initial = name.charAt(0).toUpperCase();
+    const svg =
+        `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'>` +
+        `<defs><linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'>` +
+        `<stop offset='0' stop-color='${visual.colorA}'/><stop offset='1' stop-color='${visual.colorB}'/>` +
+        `</linearGradient></defs>` +
+        `<rect width='200' height='200' rx='16' fill='url(#bg)'/>` +
+        `<circle cx='100' cy='100' r='62' fill='rgba(255,255,255,0.12)'/>` +
+        `<text x='100' y='108' text-anchor='middle' font-size='56'>${visual.icon}</text>` +
+        `<text x='100' y='168' text-anchor='middle' font-family='Georgia,serif' font-size='20' font-weight='bold' fill='#ffffff'>${initial}</text>` +
+        `</svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+
 const mk = (id: string, name: string, category: string, price: number, description: string, stock: number, rating: number): IProduct => {
     return {
         id: id,
@@ -15,6 +44,7 @@ const mk = (id: string, name: string, category: string, price: number, descripti
         category: category,
         price: price,
         description: description,
+        image: makeProductImage(category, name),
         stock: stock,
         rating: rating,
     };
@@ -46,8 +76,52 @@ export const PRODUCTS: IProduct[] = [
     mk("rodent_2", "Колесо беговое пластиковое", "rodents", 890, "Тихое беговое колесо диаметром 25 см с подшипниками. Для хомяков и мелких крыс.", 24, 4),
 ];
 
+// Demo credentials (for local/demo use only — not real passwords):
+//   Администратор  / password1
+//   Анна Петрова   / password1
+//   Иван Сидоров   / password1
 export const USERS: IUser[] = [
-    {id: "admin1", username: "Администратор", email: "admin@zoostore.ru", role: "admin"},
-    {id: "user1", username: "Анна Петрова", email: "anna.petrova@mail.ru", role: "customer"},
-    {id: "user2", username: "Иван Сидоров", email: "ivan.sidorov@gmail.com", role: "customer"},
+    {id: "admin1", username: "Администратор", email: "admin@zoostore.ru", password: "password1", role: "admin"},
+    {id: "user1", username: "Анна Петрова", email: "anna.petrova@mail.ru", password: "password1", role: "customer"},
+    {id: "user2", username: "Иван Сидоров", email: "ivan.sidorov@gmail.com", password: "password1", role: "customer"},
+];
+
+// Seed orders so the orders page / getOrdersByUser can be demoed before
+// checkout is wired (Step 19). Totals match the current PRODUCTS prices:
+//   order_seed_1: dog_1 2450*1 + cat_1 520*2 = 3490
+//   order_seed_2: aqua_3 3450*1 + bird_1 620*1 = 4070
+//   order_seed_3 (guest, no userId): dog_2 680*2 + cat_3 2890*1 = 4250
+export const ORDERS: IOrder[] = [
+    {
+        id: "order_seed_1",
+        date: "2026-12-20T10:15:00.000Z",
+        items: [
+            {productId: "dog_1", quantity: 1},
+            {productId: "cat_1", quantity: 2},
+        ],
+        total: 3490,
+        status: "shipped",
+        userId: "user1",
+    },
+    {
+        id: "order_seed_2",
+        date: "2026-12-22T14:40:00.000Z",
+        items: [
+            {productId: "aqua_3", quantity: 1},
+            {productId: "bird_1", quantity: 1},
+        ],
+        total: 4070,
+        status: "new",
+        userId: "user2",
+    },
+    {
+        id: "order_seed_3",
+        date: "2026-12-23T09:05:00.000Z",
+        items: [
+            {productId: "dog_2", quantity: 2},
+            {productId: "cat_3", quantity: 1},
+        ],
+        total: 4250,
+        status: "processing",
+    },
 ];

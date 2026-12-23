@@ -5,7 +5,7 @@ import {USERS} from "../env/mockData";
 export const currentUser$ = new Observable<IUser | null>(null);
 
 class AccountService {
-    private users: IUser[] = USERS;
+    private users: IUser[] = [...USERS];
     private currentUser: IUser | null = null;
 
     getUsers(): IUser[] {
@@ -16,14 +16,26 @@ class AccountService {
         return this.currentUser;
     }
 
-    login(userId: string): boolean {
-        const user = this.getUserById(userId);
-        if (user) {
-            this.currentUser = user;
-            currentUser$.next(this.currentUser);
-            return true;
-        }
-        return false;
+    login(username: string, password: string): IUser | null {
+        const user = this.users.find(u => u.username === username && u.password === password);
+        if (!user) return null;
+        this.currentUser = user;
+        currentUser$.next(this.currentUser);
+        return this.currentUser;
+    }
+
+    register(user: IUser): IUser | null {
+        const duplicate = this.users.some(u =>
+            u.id === user.id
+            || u.username.toLowerCase() === user.username.toLowerCase()
+            || u.email.toLowerCase() === user.email.toLowerCase()
+        );
+        if (duplicate) return null;
+        const registered: IUser = {...user};
+        this.users = [...this.users, registered];
+        this.currentUser = registered;
+        currentUser$.next(this.currentUser);
+        return this.currentUser;
     }
 
     logout(): void {

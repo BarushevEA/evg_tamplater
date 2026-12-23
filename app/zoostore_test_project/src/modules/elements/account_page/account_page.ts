@@ -4,20 +4,37 @@ import {ACCOUNT_SERVICE, currentUser$} from "../../services/accountService";
 import {IUser} from "../../env/types";
 import {SUB_ROUTE} from "qusi/libs/elements/rootElements/appSubRoute";
 import {E_SUB_ROUTE, SUB_ROUTE_PAGE} from "../../../settings/subRoutesEnums";
+import {LOCALIZATION_SERVICE} from "../../services/localizationService";
+import {accountTxt} from "../../env/Languages";
 
 export class Account_page implements OnInit, OnCreate, OnDestroy {
     name: string;
 
-    // Form fields with Observable state for two-way binding
-    loginUsername: string = "";
-    loginPassword: string = "";
-    regEmail: string = "";
-    regPassword: string = "";
-    regConfirmPassword: string = "";
-    searchQuery: string = "";
+    // Form fields injected via qsi-inject_to: the compiler overwrites these
+    // properties with the DOM elements themselves (rootUtils detectInjections),
+    // so handlers must read .value, never treat the field as a string.
+    loginUsername!: HTMLInputElement;
+    loginPassword!: HTMLInputElement;
+    regEmail!: HTMLInputElement;
+    regPassword!: HTMLInputElement;
+    regConfirmPassword!: HTMLInputElement;
+    searchQuery!: HTMLInputElement;
+
+    private inputValue(field: HTMLInputElement | undefined | null): string {
+        return field ? (field.value ?? "") : "";
+    }
+
+    private clearInput(field: HTMLInputElement | undefined | null): void {
+        if (field) field.value = "";
+    }
 
     // UI state
     currentUser: IUser | null = null;
+    // Flat display copies of currentUser.* — qsi-bind resolves flat
+    // handler[valueName] only, with no dotted-path resolution.
+    displayUsername: string = "";
+    displayEmail: string = "";
+    displayRole: string = "";
     isLoggedIn!: boolean;
     showLoginForm: boolean = true;
     showRegForm: boolean = false;
@@ -27,10 +44,39 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     loginError$: Observable<string> = new Observable<string>("");
     regError$: Observable<string> = new Observable<string>("");
 
+    // Localized chrome texts (see refreshTexts)
+    txtPageTitle: string = "";
+    txtLoginTitle: string = "";
+    txtRegTitle: string = "";
+    txtUsernameLabel: string = "";
+    txtPasswordLabel: string = "";
+    txtEmailLabel: string = "";
+    txtConfirmPasswordLabel: string = "";
+    txtLoginBtn: string = "";
+    txtRegBtn: string = "";
+    txtNoAccount: string = "";
+    txtHaveAccount: string = "";
+    txtWelcomeMsg: string = "";
+    txtLoggedInAs: string = "";
+    txtRoleLabel: string = "";
+    txtOrderSearchTitle: string = "";
+    txtSearchBtn: string = "";
+    txtProfileNav: string = "";
+    txtOrdersNav: string = "";
+    txtSettingsNav: string = "";
+    txtLogoutBtn: string = "";
+
+    private syncDisplayUser(user: IUser | null): void {
+        this.displayUsername = user?.username ?? "";
+        this.displayEmail = user?.email ?? "";
+        this.displayRole = user?.role ?? "";
+    }
+
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
         this.currentUser = ACCOUNT_SERVICE.getCurrentUser();
         this.isLoggedIn = this.currentUser !== null;
+        this.syncDisplayUser(this.currentUser);
     }
 
     onCreate(): void {
@@ -39,6 +85,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
             currentUser$.subscribe(user => {
                 this.currentUser = user;
                 this.isLoggedIn = user !== null;
+                this.syncDisplayUser(user);
                 this.root.detectChanges();
             })
         );
@@ -68,10 +115,41 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
                 }
             })
         );
+
+        this.root.collect(
+            LOCALIZATION_SERVICE.onLocaleChange(() => {
+                this.refreshTexts();
+                this.root.detectChanges();
+            })
+        );
     }
 
     onInit(): void {
+        this.refreshTexts();
         console.log("Account_page initialized, current user:", this.currentUser);
+    }
+
+    refreshTexts(): void {
+        this.txtPageTitle = LOCALIZATION_SERVICE.getText(accountTxt.pageTitle);
+        this.txtLoginTitle = LOCALIZATION_SERVICE.getText(accountTxt.loginTitle);
+        this.txtRegTitle = LOCALIZATION_SERVICE.getText(accountTxt.regTitle);
+        this.txtUsernameLabel = LOCALIZATION_SERVICE.getText(accountTxt.usernameLabel);
+        this.txtPasswordLabel = LOCALIZATION_SERVICE.getText(accountTxt.passwordLabel);
+        this.txtEmailLabel = LOCALIZATION_SERVICE.getText(accountTxt.emailLabel);
+        this.txtConfirmPasswordLabel = LOCALIZATION_SERVICE.getText(accountTxt.confirmPasswordLabel);
+        this.txtLoginBtn = LOCALIZATION_SERVICE.getText(accountTxt.loginBtn);
+        this.txtRegBtn = LOCALIZATION_SERVICE.getText(accountTxt.regBtn);
+        this.txtNoAccount = LOCALIZATION_SERVICE.getText(accountTxt.noAccount);
+        this.txtHaveAccount = LOCALIZATION_SERVICE.getText(accountTxt.haveAccount);
+        this.txtWelcomeMsg = LOCALIZATION_SERVICE.getText(accountTxt.welcomeMsg);
+        this.txtLoggedInAs = LOCALIZATION_SERVICE.getText(accountTxt.loggedInAs);
+        this.txtRoleLabel = LOCALIZATION_SERVICE.getText(accountTxt.roleLabel);
+        this.txtOrderSearchTitle = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchTitle);
+        this.txtSearchBtn = LOCALIZATION_SERVICE.getText(accountTxt.searchBtn);
+        this.txtProfileNav = LOCALIZATION_SERVICE.getText(accountTxt.profileNav);
+        this.txtOrdersNav = LOCALIZATION_SERVICE.getText(accountTxt.ordersNav);
+        this.txtSettingsNav = LOCALIZATION_SERVICE.getText(accountTxt.settingsNav);
+        this.txtLogoutBtn = LOCALIZATION_SERVICE.getText(accountTxt.logoutBtn);
     }
 
     onDestroy(): void {
@@ -82,27 +160,33 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     onLoginSubmit(): void {
         this.loginError$.next("");
 
-        if (!this.loginUsername.trim()) {
+        const username = this.inputValue(this.loginUsername).trim();
+        const password = this.inputValue(this.loginPassword);
+
+        if (!username) {
             this.loginError$.next("Введите имя пользователя");
             return;
         }
 
-        if (!this.loginPassword.trim()) {
+        if (!password) {
             this.loginError$.next("Введите пароль");
             return;
         }
 
-        // Find user by username (simplified - in real app would check password)
-        const users = ACCOUNT_SERVICE.getUsers();
-        const user = users.find(u => u.username === this.loginUsername.trim());
+        // Both username and password must match (wrong password => null).
+        const user = ACCOUNT_SERVICE.login(username, password);
 
         if (user) {
-            ACCOUNT_SERVICE.login(user.id);
+            this.currentUser = user;
+            this.isLoggedIn = true;
+            this.syncDisplayUser(user);
+            this.showLoginForm = false;
+            this.showRegForm = false;
             this.statusMessage = "Добро пожаловать, " + user.username + "!";
-            this.loginUsername = "";
-            this.loginPassword = "";
+            this.clearInput(this.loginUsername);
+            this.clearInput(this.loginPassword);
         } else {
-            this.loginError$.next("Пользователь не найден");
+            this.loginError$.next("Неверное имя пользователя или пароль");
         }
 
         this.root.detectChanges();
@@ -112,34 +196,56 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     onRegSubmit(): void {
         this.regError$.next("");
 
-        if (!this.regEmail.trim()) {
+        const email = this.inputValue(this.regEmail).trim();
+        const password = this.inputValue(this.regPassword);
+        const confirmPassword = this.inputValue(this.regConfirmPassword);
+
+        if (!email) {
             this.regError$.next("Введите email");
             return;
         }
 
-        if (!this.regPassword.trim()) {
+        if (!password) {
             this.regError$.next("Введите пароль");
             return;
         }
 
-        if (this.regPassword !== this.regConfirmPassword) {
+        if (password !== confirmPassword) {
             this.regError$.next("Пароли не совпадают");
             return;
         }
 
         // Simple email validation
-        if (!this.regEmail.includes("@")) {
+        if (!email.includes("@")) {
             this.regError$.next("Некорректный email");
             return;
         }
 
-        // In a real app, would create user here
-        this.statusMessage = "Регистрация успешно завершена! Теперь войдите.";
-        this.showRegForm = false;
-        this.showLoginForm = true;
-        this.regEmail = "";
-        this.regPassword = "";
-        this.regConfirmPassword = "";
+        // The form has no username field: derive it from the email local part.
+        const newUser: IUser = {
+            id: "user_" + Date.now(),
+            username: email.split("@")[0],
+            email,
+            password,
+            role: "customer",
+        };
+
+        // register() persists the user and logs them in (null on duplicate).
+        const registered = ACCOUNT_SERVICE.register(newUser);
+
+        if (registered) {
+            this.currentUser = registered;
+            this.isLoggedIn = true;
+            this.syncDisplayUser(registered);
+            this.showRegForm = false;
+            this.showLoginForm = false;
+            this.statusMessage = "Регистрация успешно завершена! Добро пожаловать, " + registered.username + "!";
+            this.clearInput(this.regEmail);
+            this.clearInput(this.regPassword);
+            this.clearInput(this.regConfirmPassword);
+        } else {
+            this.regError$.next("Пользователь с такой почтой уже зарегистрирован");
+        }
 
         this.root.detectChanges();
     }
@@ -157,16 +263,16 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     // Search handlers for order search
     onSearchKeydown(event: KeyboardEvent): void {
         if (event.key === "Enter") {
-            console.log("Order search query:", this.searchQuery);
-            this.statusMessage = "Поиск по заказам: " + this.searchQuery;
+            const query = this.inputValue(this.searchQuery);
+            console.log("Order search query:", query);
+            this.statusMessage = "Поиск по заказам: " + query;
             this.root.detectChanges();
         }
     }
 
     onSearchChange(event: Event): void {
         const target = event.target as HTMLInputElement;
-        this.searchQuery = target.value;
-        console.log("Search query changed:", this.searchQuery);
+        console.log("Search query changed:", target.value);
     }
 
     // Search button handlers (mousedown/mouseup/keyup)
@@ -177,8 +283,9 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     onSearchMouseup(_event: MouseEvent): void {
         console.log("Search button released");
         // Trigger search on mouseup
-        if (this.searchQuery.trim()) {
-            this.statusMessage = "Поиск по заказам: " + this.searchQuery;
+        const query = this.inputValue(this.searchQuery).trim();
+        if (query) {
+            this.statusMessage = "Поиск по заказам: " + query;
             this.root.detectChanges();
         }
     }

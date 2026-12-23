@@ -25,5 +25,17 @@ export const catalogTxt: ICatalogTxt = {
     outOfStock: {
         [LOCATION.EN]: "Out of Stock",
         [LOCATION.UA]: "Немає в наявності"
+    },
+    back: {
+        [LOCATION.EN]: "← Back to catalog",
+        [LOCATION.UA]: "← Назад до каталогу"
+    },
+    productNotFound: {
+        [LOCATION.EN]: "Product not found",
+        [LOCATION.UA]: "Товар не знайдено"
+    },
+    categoryLabel: {
+        [LOCATION.EN]: "Category:",
+        [LOCATION.UA]: "Категорія:"
     }
 };

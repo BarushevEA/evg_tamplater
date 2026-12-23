@@ -1,8 +1,14 @@
 <div class="profile_page">
-    <h3>Профиль пользователя</h3>
-    <p>Здесь можно редактировать профиль.</p>
+    <h3>{{txtProfileTitle}}</h3>
+    <div class="profile_user" qsi-if="isLoggedIn">
+        <p>{{txtUsernameLabel}} {{displayUsername}}</p>
+        <p>{{txtEmailLabel}} {{displayEmail}}</p>
+        <p>{{txtRoleLabel}} {{displayRole}}</p>
+        <p>{{txtProfileHint}}</p>
+    </div>
+    <p class="profile_guest" qsi-if="!isLoggedIn">{{txtPleaseLogin}}</p>
     <div class="profile_theme">
-        <span class="profile_theme_label">Тема: {{theme}}</span>
-        <button class="profile_theme_button" qsi-click="toggleTheme">Переключить тему</button>
+        <span class="profile_theme_label">{{txtThemeLabel}}: {{theme}}</span>
+        <button class="profile_theme_button" qsi-click="toggleTheme">{{txtToggleTheme}}</button>
     </div>
 </div>

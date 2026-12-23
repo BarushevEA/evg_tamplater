@@ -1,6 +1,11 @@
 import * as path from 'path';
 import { expect } from 'chai';
 import { smokePage } from './cdp';
+import {
+  CATEGORIES,
+  PRODUCTS,
+  USERS,
+} from '../app/zoostore_test_project/src/modules/env/mockData';
 
 describe('zoostore_test_project e2e (CDP)', () => {
   const url =
@@ -25,8 +30,8 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expression,
         returnByValue: true,
       });
-      if (response && response.exceptionDetails) {
-        const details = response.exceptionDetails;
+      if (response && response.result && response.result.exceptionDetails) {
+        const details = response.result.exceptionDetails;
         const text =
           details.text ||
           (details.exception && details.exception.description) ||
@@ -43,6 +48,333 @@ describe('zoostore_test_project e2e (CDP)', () => {
         );
       }
     };
+  };
+
+  // --- Interactive (DOM-click) helpers -------------------------------------
+  // cdp.ts has no Input.* helper, so clicks are real DOM clicks via
+  // Runtime.evaluate + element.click(). The framework binds qsi-click as
+  // element.onclick (libs rootUtils detectClickHandlers) and ROUTE()
+  // .SHOW_PAGE() synchronously replaces the routed page's innerHTML, so
+  // the first assertion after a click is evaluated immediately; waitFor()
+  // only polls (50ms, 5s deadline) if that immediate check has not landed
+  // yet. All helpers throw on missing targets / timeouts — no silent skips.
+  const sleep = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  const evaluate = async (
+    session: any,
+    expression: string,
+    label: string
+  ): Promise<any> => {
+    const response = await session.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+    });
+    if (response && response.result && response.result.exceptionDetails) {
+      const details = response.result.exceptionDetails;
+      const text =
+        details.text ||
+        (details.exception && details.exception.description) ||
+        'unknown exception';
+      throw new Error(`Runtime.evaluate failed (${label}): ${text}`);
+    }
+    return response && response.result && response.result.result
+      ? response.result.result.value
+      : null;
+  };
+
+  const waitFor = async (
+    session: any,
+    label: string,
+    expression: string,
+    timeoutMs = 5000
+  ): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      // First attempt is immediate (no sleep): verifies synchronous clicks.
+      if (await evaluate(session, expression, label)) return;
+      if (Date.now() >= deadline) {
+        throw new Error(`Timed out waiting for ${label}`);
+      }
+      await sleep(50);
+    }
+  };
+
+  const waitForPage = async (
+    session: any,
+    tag: string,
+    previousTag?: string
+  ): Promise<void> => {
+    const expression =
+      `(() => !!document.querySelector(${JSON.stringify(tag)})` +
+      (previousTag
+        ? ` && !document.querySelector(${JSON.stringify(previousTag)})`
+        : '') +
+      `)()`;
+    await waitFor(session, `page <${tag}>`, expression);
+  };
+
+  const clickByText = async (
+    session: any,
+    selector: string,
+    text: string,
+    label: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const el = Array.from(document.querySelectorAll(${JSON.stringify(
+        selector
+      )})).find((node) => node.textContent && node.textContent.trim() === ${JSON.stringify(
+        text
+      )});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, label)) !== true) {
+      throw new Error(`Click target not found: ${label} (${selector} / "${text}")`);
+    }
+  };
+
+  // qsi-click lives on the inner .category_tab div, not on the
+  // app-category_tab host — click the inner element, matched by
+  // .category_name text (category names come from mockData CATEGORIES).
+  const clickCategoryTab = async (
+    session: any,
+    categoryName: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const tab = Array.from(document.querySelectorAll('app-category_tab .category_tab'))
+        .find((node) => {
+          const nameEl = node.querySelector('.category_name');
+          return nameEl && nameEl.textContent && nameEl.textContent.trim() === ${JSON.stringify(
+            categoryName
+          )};
+        });
+      if (!tab) return false;
+      tab.click();
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, 'category tab')) !== true) {
+      throw new Error(`Category tab not found: "${categoryName}"`);
+    }
+  };
+
+  const getCatalogState = async (session: any) => {
+    const state = await evaluate(
+      session,
+      `(() => {
+        const titleEl = document.querySelector('.catalog_title');
+        if (!titleEl) return null;
+        const texts = (selector) => Array.from(document.querySelectorAll(selector))
+          .map((el) => el.textContent ? el.textContent.trim() : '');
+        const allEl = document.querySelector('.catalog_all');
+        return {
+          title: titleEl.textContent.trim(),
+          allProducts: allEl ? allEl.textContent.trim() : null,
+          cardNames: texts('app-product_card .card_name'),
+          cardButtons: texts('app-product_card .card_btn'),
+          stockLabels: texts('app-product_card .card_stock'),
+        };
+      })()`,
+      'catalog state'
+    );
+    if (!state) throw new Error('Catalog state unavailable: .catalog_title not found');
+    return state;
+  };
+
+  const getLangState = async (session: any) => {
+    const state = await evaluate(
+      session,
+      `(() => Array.from(document.querySelectorAll('app-lang_switcher .lang_btn'))
+        .map((el) => ({ text: el.textContent.trim(), active: el.classList.contains('active') })))()`,
+      'lang switcher state'
+    );
+    if (!Array.isArray(state) || state.length !== 2) {
+      throw new Error('Lang switcher state unavailable: expected 2 .lang_btn elements');
+    }
+    return state as Array<{ text: string; active: boolean }>;
+  };
+
+  // --- Search / cart / login input helpers (Step 24) -----------------------
+  // qsi-keyup/qsi-keydown are bound as element.onkeyup/onkeydown
+  // (libs rootUtils detectKeyUpHandlers/detectKeyDownHandlers) and the
+  // handlers read event.target.value (catalog_page.readSearchValue), so a
+  // synthetic KeyboardEvent dispatched on the input after setting .value
+  // drives the real handler. qsi-inject_to stores the live DOM element
+  // (rootUtils detectInjections: ahe_cmt[name] = element), so setting
+  // .value the same way drives onLoginSubmit, which reads .value.
+  const setInputValue = async (
+    session: any,
+    selector: string,
+    value: string,
+    label: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      el.value = ${JSON.stringify(value)};
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, label)) !== true) {
+      throw new Error(`Input not found: ${label} (${selector})`);
+    }
+  };
+
+  const dispatchKey = async (
+    session: any,
+    selector: string,
+    type: 'keydown' | 'keyup',
+    key: string,
+    label: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      el.dispatchEvent(new KeyboardEvent(${JSON.stringify(type)}, {
+        key: ${JSON.stringify(key)}, bubbles: true, cancelable: true,
+      }));
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, label)) !== true) {
+      throw new Error(`Keyboard target not found: ${label} (${selector})`);
+    }
+  };
+
+  // Clicks the .card_btn ("Add to Cart") of the card showing productName.
+  // addToCart() stopPropagation()s, so this must not open the detail page.
+  const clickAddToCartFor = async (
+    session: any,
+    productName: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const card = Array.from(document.querySelectorAll('app-product_card'))
+        .find((node) => {
+          const nameEl = node.querySelector('.card_name');
+          return nameEl && nameEl.textContent && nameEl.textContent.trim() === ${JSON.stringify(
+            productName
+          )};
+        });
+      const btn = card && card.querySelector('.card_btn');
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, 'add to cart')) !== true) {
+      throw new Error(`Add-to-cart button not found for product: "${productName}"`);
+    }
+  };
+
+  // Clicks the .card itself (qsi-click="openProduct"), not the Add button.
+  const clickCardFor = async (
+    session: any,
+    productName: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const card = Array.from(document.querySelectorAll('app-product_card'))
+        .find((node) => {
+          const nameEl = node.querySelector('.card_name');
+          return nameEl && nameEl.textContent && nameEl.textContent.trim() === ${JSON.stringify(
+            productName
+          )};
+        });
+      const body = card && card.querySelector('.card');
+      if (!body) return false;
+      body.click();
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, 'product card')) !== true) {
+      throw new Error(`Product card not found: "${productName}"`);
+    }
+  };
+
+  const getBadgeText = async (session: any): Promise<string | null> => {
+    return evaluate(
+      session,
+      `(() => {
+        const el = document.querySelector('app-cart_badge .cart_badge');
+        return el ? el.textContent.trim() : null;
+      })()`,
+      'cart badge'
+    );
+  };
+
+  const waitForBadge = async (session: any, expected: string): Promise<void> => {
+    await waitFor(
+      session,
+      `cart badge "${expected}"`,
+      `(() => {
+        const el = document.querySelector('app-cart_badge .cart_badge');
+        return !!el && el.textContent.trim() === ${JSON.stringify(expected)};
+      })()`
+    );
+  };
+
+  const clickBadge = async (session: any): Promise<void> => {
+    const expression = `(() => {
+      const el = document.querySelector('app-cart_badge .cart_badge');
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, 'cart badge')) !== true) {
+      throw new Error('Cart badge not found');
+    }
+  };
+
+  const getCartState = async (session: any) => {
+    const state = await evaluate(
+      session,
+      `(() => {
+        if (!document.querySelector('app-cart_page')) return null;
+        const footer = document.querySelector('.cart_footer .cart_total_value');
+        return {
+          items: Array.from(document.querySelectorAll('app-cart_item')).map((item) => {
+            const txt = (sel) => {
+              const el = item.querySelector(sel);
+              return (el && el.textContent) || '';
+            };
+            return {
+              name: txt('.cart-card_name'),
+              price: txt('.cart-card_price'),
+              qty: txt('.cart-card_qty'),
+              lineTotal: txt('.cart-card_total'),
+            };
+          }),
+          footerTotal: footer ? footer.textContent.trim() : null,
+        };
+      })()`,
+      'cart state'
+    );
+    if (!state) throw new Error('Cart state unavailable: app-cart_page not found');
+    return state as {
+      items: Array<{ name: string; price: string; qty: string; lineTotal: string }>;
+      footerTotal: string | null;
+    };
+  };
+
+  // Clicks the +/- quantity button of the (single-item) cart. The decrease
+  // button uses U+2212 MINUS SIGN in cart_item.html.
+  const clickCartQty = async (
+    session: any,
+    text: '+' | '−',
+    label: string
+  ): Promise<void> => {
+    const expression = `(() => {
+      const btn = Array.from(document.querySelectorAll('app-cart_item .cart-card_btn'))
+        .find((node) => node.textContent && node.textContent.trim() === ${JSON.stringify(text)});
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`;
+    if ((await evaluate(session, expression, label)) !== true) {
+      throw new Error(`Cart quantity button not found: ${label} ("${text}")`);
+    }
+  };
+
+  // Matches a card-name set order-insensitively (DOM order should follow
+  // PRODUCTS, but the assertion is about which cards are shown).
+  const expectCardNames = (actual: string[], expected: string[]) => {
+    expect([...actual].sort()).to.deep.equal([...expected].sort());
   };
 
   it('page renders app-zoostore-test-project with content', async () => {
@@ -106,5 +438,553 @@ describe('zoostore_test_project e2e (CDP)', () => {
       navigateTo: navigateToRoute('TIMERS', 'app-timers_demo'),
     });
     expect(rendered).to.equal(true);
+  });
+
+  // --- Interactive DOM-click tests -----------------------------------------
+  // QSI_ROUTE is used only for the initial page load (smokePage loads the
+  // default catalog route); every navigation below is a real .click() on a
+  // header nav item, and every step asserts the actual page tag in the
+  // DOM — not just smokePage's final rendered===true.
+
+  it('header nav clicks reach ACCOUNT and TIMERS and back to CATALOG', async () => {
+    const screenshotPath = path.join(
+      screenshotDir,
+      'zoostore_click_header_nav.png'
+    );
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath,
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await clickByText(session, '.app_nav_item', 'ACCOUNT', 'header ACCOUNT');
+        await waitForPage(session, 'app-account_page', 'app-catalog_page');
+        await clickByText(session, '.app_nav_item', 'TIMERS', 'header TIMERS');
+        await waitForPage(session, 'app-timers_demo', 'app-account_page');
+        await clickByText(session, '.app_nav_item', 'CATALOG', 'header CATALOG');
+        await waitForPage(session, 'app-catalog_page', 'app-timers_demo');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('category tab click shows only that category and toggling off restores all', async () => {
+    // Expected counts/names are computed here from mockData — never
+    // hardcoded, so the test survives catalog edits. Pick the first
+    // category that is a proper non-empty subset of PRODUCTS.
+    const category = CATEGORIES.find((candidate) => {
+      const count = PRODUCTS.filter(
+        (product) => product.category === candidate.id
+      ).length;
+      return count > 0 && count < PRODUCTS.length;
+    });
+    if (!category) {
+      throw new Error('mockData has no non-empty proper-subset category to test');
+    }
+    const expectedFilteredNames = PRODUCTS.filter(
+      (product) => product.category === category.id
+    ).map((product) => product.name);
+    const expectedAllNames = PRODUCTS.map((product) => product.name);
+    const cardsPredicate = (expectedNames: string[]) =>
+      `(() => {
+        const names = Array.from(document.querySelectorAll('app-product_card .card_name'))
+          .map((el) => el.textContent.trim());
+        const expected = ${JSON.stringify(expectedNames)};
+        return names.length === expected.length && names.every((n) => expected.includes(n));
+      })()`;
+
+    const screenshotPath = path.join(
+      screenshotDir,
+      'zoostore_click_category_filter.png'
+    );
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath,
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        // Baseline: unfiltered catalog shows every product.
+        await waitFor(session, 'unfiltered catalog cards', cardsPredicate(expectedAllNames));
+        let state = await getCatalogState(session);
+        expect(state.cardNames.length).to.equal(expectedAllNames.length);
+        expectCardNames(state.cardNames, expectedAllNames);
+
+        await clickCategoryTab(session, category.name);
+        await waitFor(session, `filtered catalog cards (${category.id})`, cardsPredicate(expectedFilteredNames));
+        state = await getCatalogState(session);
+        expect(state.cardNames.length).to.equal(expectedFilteredNames.length);
+        expectCardNames(state.cardNames, expectedFilteredNames);
+
+        // Selecting the same category again toggles the filter off.
+        await clickCategoryTab(session, category.name);
+        await waitFor(session, 'restored catalog cards', cardsPredicate(expectedAllNames));
+        state = await getCatalogState(session);
+        expect(state.cardNames.length).to.equal(expectedAllNames.length);
+        expectCardNames(state.cardNames, expectedAllNames);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('language switcher clicks change catalog text and active state (EN/UA)', async () => {
+    // Expected strings come from env/Languages/catalog.ts
+    // (allProducts / addToCart / inStock). The app boots in EN
+    // (index.ts: APP_LOCALE.setLocation(LOCATION.EN)).
+    const enState = (session: any) =>
+      waitFor(
+        session,
+        'EN catalog + switcher state',
+        `(() => {
+          const title = document.querySelector('.catalog_title');
+          const all = document.querySelector('.catalog_all');
+          const btn = document.querySelector('app-product_card .card_btn');
+          const stock = document.querySelector('app-product_card .card_stock');
+          const buttons = Array.from(document.querySelectorAll('app-lang_switcher .lang_btn'))
+            .map((el) => ({ text: el.textContent.trim(), active: el.classList.contains('active') }));
+          return !!title && title.textContent.trim() === 'All Products'
+            && !!all && all.textContent.trim() === 'All Products'
+            && !!btn && btn.textContent.trim() === 'Add to Cart'
+            && !!stock && stock.textContent.trim().startsWith('In Stock: ')
+            && buttons.length === 2
+            && buttons.find((b) => b.text === 'EN').active === true
+            && buttons.find((b) => b.text === 'UA').active === false;
+        })()`
+      );
+    const uaState = (session: any) =>
+      waitFor(
+        session,
+        'UA catalog + switcher state',
+        `(() => {
+          const title = document.querySelector('.catalog_title');
+          const all = document.querySelector('.catalog_all');
+          const btn = document.querySelector('app-product_card .card_btn');
+          const stock = document.querySelector('app-product_card .card_stock');
+          const buttons = Array.from(document.querySelectorAll('app-lang_switcher .lang_btn'))
+            .map((el) => ({ text: el.textContent.trim(), active: el.classList.contains('active') }));
+          return !!title && title.textContent.trim() === 'Усі товари'
+            && !!all && all.textContent.trim() === 'Усі товари'
+            && !!btn && btn.textContent.trim() === 'До кошика'
+            && !!stock && stock.textContent.trim().startsWith('В наявності: ')
+            && buttons.length === 2
+            && buttons.find((b) => b.text === 'EN').active === false
+            && buttons.find((b) => b.text === 'UA').active === true;
+        })()`
+      );
+
+    const screenshotPath = path.join(
+      screenshotDir,
+      'zoostore_click_language.png'
+    );
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath,
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await enState(session);
+        let catalog = await getCatalogState(session);
+        let lang = await getLangState(session);
+        expect(catalog.title).to.equal('All Products');
+        expect(catalog.allProducts).to.equal('All Products');
+        expect(catalog.cardButtons[0]).to.equal('Add to Cart');
+        expect(lang.find((b) => b.text === 'EN')!.active).to.equal(true);
+        expect(lang.find((b) => b.text === 'UA')!.active).to.equal(false);
+
+        await clickByText(session, 'app-lang_switcher .lang_btn', 'UA', 'lang UA');
+        await uaState(session);
+        catalog = await getCatalogState(session);
+        lang = await getLangState(session);
+        expect(catalog.title).to.equal('Усі товари');
+        expect(catalog.allProducts).to.equal('Усі товари');
+        expect(catalog.cardButtons[0]).to.equal('До кошика');
+        expect(catalog.stockLabels[0]).to.match(/^В наявності: /);
+        expect(lang.find((b) => b.text === 'EN')!.active).to.equal(false);
+        expect(lang.find((b) => b.text === 'UA')!.active).to.equal(true);
+
+        await clickByText(session, 'app-lang_switcher .lang_btn', 'EN', 'lang EN');
+        await enState(session);
+        catalog = await getCatalogState(session);
+        lang = await getLangState(session);
+        expect(catalog.title).to.equal('All Products');
+        expect(catalog.cardButtons[0]).to.equal('Add to Cart');
+        expect(lang.find((b) => b.text === 'EN')!.active).to.equal(true);
+        expect(lang.find((b) => b.text === 'UA')!.active).to.equal(false);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (a) Search: keyup debounce (200ms), Search button and Enter must all
+  // filter via catalogService.getVisibleProducts() (name OR description,
+  // case-insensitive); Clear must restore the full grid and empty the input.
+  it('search filters the grid via keyup/Search/Enter and Clear restores all', async () => {
+    const matchesQuery = (product: typeof PRODUCTS[number], query: string) =>
+      product.name.toLowerCase().includes(query) ||
+      (product.description ?? '').toLowerCase().includes(query);
+    const expectedFor = (query: string) =>
+      PRODUCTS.filter((product) => matchesQuery(product, query)).map(
+        (product) => product.name
+      );
+    const findQuery = (seed: typeof PRODUCTS[number]): string => {
+      for (const token of seed.name.split(/\s+/)) {
+        const query = token.toLowerCase();
+        if (query.length < 4) continue;
+        const expected = expectedFor(query);
+        if (expected.length >= 1 && expected.length < PRODUCTS.length) {
+          return query;
+        }
+      }
+      throw new Error(`No proper-subset search token for product: ${seed.name}`);
+    };
+    const query1 = findQuery(PRODUCTS[0]);
+    const query2 =
+      PRODUCTS.map(findQuery).find(
+        (query) =>
+          query !== query1 &&
+          JSON.stringify([...expectedFor(query)].sort()) !==
+            JSON.stringify([...expectedFor(query1)].sort())
+      ) ?? (() => {
+        throw new Error('mockData has no second distinct search query');
+      })();
+    const expectedAllNames = PRODUCTS.map((product) => product.name);
+    const cardsPredicate = (expectedNames: string[]) =>
+      `(() => {
+        const names = Array.from(document.querySelectorAll('app-product_card .card_name'))
+          .map((el) => el.textContent.trim());
+        const expected = ${JSON.stringify(expectedNames)};
+        return names.length === expected.length && names.every((n) => expected.includes(n));
+      })()`;
+
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_search.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        const inputSelector = 'app-catalog_page input[type="text"]';
+        await waitFor(session, 'unfiltered catalog cards', cardsPredicate(expectedAllNames));
+
+        // Debounced keyup: handler reads event.target.value and pushes
+        // after 200ms, so waitFor (5s) covers the debounce.
+        await setInputValue(session, inputSelector, query1, 'search input (keyup)');
+        await dispatchKey(session, inputSelector, 'keyup', 'a', 'search keyup');
+        await waitFor(
+          session,
+          `debounced search cards (${query1})`,
+          cardsPredicate(expectedFor(query1))
+        );
+        expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query1));
+
+        // Search button pushes the current .value immediately.
+        await setInputValue(session, inputSelector, query2, 'search input (button)');
+        await clickByText(session, '.catalog_search_btn', 'Search', 'search button');
+        await waitFor(
+          session,
+          `Search-button cards (${query2})`,
+          cardsPredicate(expectedFor(query2))
+        );
+        expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query2));
+
+        // Enter (keydown) applies immediately, dropping any pending debounce.
+        await setInputValue(session, inputSelector, query1, 'search input (Enter)');
+        await dispatchKey(session, inputSelector, 'keydown', 'Enter', 'search Enter');
+        await waitFor(
+          session,
+          `Enter search cards (${query1})`,
+          cardsPredicate(expectedFor(query1))
+        );
+        expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query1));
+
+        await clickByText(session, '.catalog_clear_btn', 'Clear', 'clear search');
+        await waitFor(session, 'restored catalog cards after Clear', cardsPredicate(expectedAllNames));
+        expectCardNames((await getCatalogState(session)).cardNames, expectedAllNames);
+        expect(
+          await evaluate(
+            session,
+            `(() => document.querySelector(${JSON.stringify(inputSelector)}).value)()`,
+            'search input value after Clear'
+          )
+        ).to.equal('');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (b) Add-to-cart -> badge -> cart -> +/- quantity. The +/- assertions on
+  // the displayed quantity, line total and footer total are the verdict on
+  // the stale-qty question: they only pass if cart_item re-renders after
+  // changeQuantity (a stale display fails here, by design).
+  it('add-to-cart increments badge, badge opens cart, +/- update quantity and total', async () => {
+    const product = PRODUCTS[0];
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_cart_qty.png'),
+      renderedSelector: 'app-cart_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        expect(await getBadgeText(session)).to.equal('');
+
+        await clickAddToCartFor(session, product.name);
+        await waitForBadge(session, '🛒 1');
+        expect(await getBadgeText(session)).to.equal('🛒 1');
+
+        await clickBadge(session);
+        await waitForPage(session, 'app-cart_page', 'app-catalog_page');
+        await waitFor(
+          session,
+          'cart item populated',
+          `(() => {
+            const item = document.querySelector('app-cart_item');
+            if (!item) return false;
+            const name = item.querySelector('.cart-card_name');
+            const qty = item.querySelector('.cart-card_qty');
+            return !!name && name.textContent.trim() === ${JSON.stringify(product.name)}
+              && !!qty && qty.textContent.trim() === '1';
+          })()`
+        );
+        let state = await getCartState(session);
+        expect(state.items.length).to.equal(1);
+        expect(state.items[0]).to.deep.equal({
+          name: product.name,
+          price: `${product.price}₽`,
+          qty: '1',
+          lineTotal: `${product.price}₽`,
+        });
+        expect(state.footerTotal).to.equal(`${product.price}₽`);
+
+        await clickCartQty(session, '+', 'increase quantity');
+        await waitForBadge(session, '🛒 2');
+        await waitFor(
+          session,
+          'quantity 2 displayed',
+          `(() => {
+            const item = document.querySelector('app-cart_item');
+            if (!item) return false;
+            const qty = item.querySelector('.cart-card_qty');
+            const total = item.querySelector('.cart-card_total');
+            return !!qty && qty.textContent.trim() === '2'
+              && !!total && total.textContent.trim() === ${JSON.stringify(`${product.price * 2}₽`)};
+          })()`
+        );
+        state = await getCartState(session);
+        expect(state.items[0].qty).to.equal('2');
+        expect(state.items[0].lineTotal).to.equal(`${product.price * 2}₽`);
+        expect(state.footerTotal).to.equal(`${product.price * 2}₽`);
+
+        await clickCartQty(session, '−', 'decrease quantity');
+        await waitForBadge(session, '🛒 1');
+        await waitFor(
+          session,
+          'quantity 1 displayed again',
+          `(() => {
+            const item = document.querySelector('app-cart_item');
+            if (!item) return false;
+            const qty = item.querySelector('.cart-card_qty');
+            const total = item.querySelector('.cart-card_total');
+            return !!qty && qty.textContent.trim() === '1'
+              && !!total && total.textContent.trim() === ${JSON.stringify(`${product.price}₽`)};
+          })()`
+        );
+        state = await getCartState(session);
+        expect(state.items[0].qty).to.equal('1');
+        expect(state.items[0].lineTotal).to.equal(`${product.price}₽`);
+        expect(state.footerTotal).to.equal(`${product.price}₽`);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c) Checkout empties the cart, shows the confirmation (order id +
+  // total), and the new order appears on the Orders subpage. The Orders
+  // nav only exists inside the logged-in panel, so this logs in with a
+  // mock user (password "password1") via qsi-inject_to .value + click.
+  it('checkout empties cart, confirms the order, and the order shows on Orders', async () => {
+    const product = PRODUCTS[0];
+    const user = USERS.find((candidate) => candidate.id === 'user1') ?? USERS[1];
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_checkout.png'),
+      renderedSelector: 'app-orders_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await clickAddToCartFor(session, product.name);
+        await waitForBadge(session, '🛒 1');
+        await clickBadge(session);
+        await waitForPage(session, 'app-cart_page', 'app-catalog_page');
+        await waitFor(
+          session,
+          'cart item populated before checkout',
+          `(() => {
+            const item = document.querySelector('app-cart_item');
+            return !!item && !!item.querySelector('.cart-card_qty')
+              && item.querySelector('.cart-card_qty').textContent.trim() === '1';
+          })()`
+        );
+
+        await clickByText(session, '.cart_btn_checkout', 'Checkout', 'checkout button');
+        await waitFor(session, 'checkout confirmation', `(() => !!document.querySelector('.cart_confirmation'))()`);
+        const confirmation = await evaluate(
+          session,
+          `(() => {
+            const block = document.querySelector('.cart_confirmation');
+            if (!block) return null;
+            const values = Array.from(block.querySelectorAll('.cart_total_value'))
+              .map((el) => el.textContent.trim());
+            return { text: block.textContent, orderId: values[0] || null, total: values[1] || null };
+          })()`,
+          'checkout confirmation'
+        );
+        if (!confirmation) throw new Error('Checkout confirmation unavailable');
+        expect(confirmation.text).to.include('Order placed successfully!');
+        expect(confirmation.orderId).to.match(/^order_\d+_\d+$/);
+        expect(confirmation.total).to.equal(`${product.price}₽`);
+        // Cart emptied and badge cleared; the empty message stays hidden
+        // while the confirmation is shown.
+        expect(await getBadgeText(session)).to.equal('');
+        expect(
+          await evaluate(
+            session,
+            `(() => document.querySelectorAll('app-cart_item').length === 0
+              && !document.querySelector('.cart_footer')
+              && !document.querySelector('.cart > .cart_empty'))()`,
+            'cart emptied after checkout'
+          )
+        ).to.equal(true);
+
+        await clickByText(session, '.app_nav_item', 'ACCOUNT', 'header ACCOUNT');
+        await waitForPage(session, 'app-account_page', 'app-cart_page');
+        await setInputValue(session, '#login_username', user.username, 'login username');
+        await setInputValue(session, '#login_password', user.password, 'login password');
+        await clickByText(session, 'app-account_page .btn_primary', 'Log In', 'login submit');
+        await waitFor(
+          session,
+          'logged-in account panel',
+          `(() => {
+            const panel = document.querySelector('.account_user_panel');
+            return !!panel && panel.textContent.includes(${JSON.stringify(user.username)});
+          })()`
+        );
+
+        await clickByText(session, 'app-account_page .account-nav button', 'Orders', 'orders subpage');
+        await waitForPage(session, 'app-orders_page');
+        await waitFor(
+          session,
+          'new order on Orders subpage',
+          `(() => {
+            const list = document.querySelector('.orders_list');
+            return !!list && list.textContent.includes(${JSON.stringify(confirmation.orderId)})
+              && list.textContent.includes(${JSON.stringify(product.name)});
+          })()`
+        );
+        const ordersText = await evaluate(
+          session,
+          `(() => {
+            const list = document.querySelector('.orders_list');
+            return list ? list.textContent : null;
+          })()`,
+          'orders list text'
+        );
+        expect(ordersText).to.include(confirmation.orderId);
+        expect(ordersText).to.include(`${product.name} × 1`);
+        expect(ordersText).to.include(`${product.price}₽`);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (d) Clicking a product card opens app-product_detail for that product.
+  it('product card click opens product detail with that product name and price', async () => {
+    const product = PRODUCTS[1];
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_product_detail.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await clickCardFor(session, product.name);
+        await waitForPage(session, 'app-product_detail', 'app-catalog_page');
+        await waitFor(
+          session,
+          'product detail populated',
+          `(() => {
+            const name = document.querySelector('.product_detail_name');
+            return !!name && name.textContent.trim() === ${JSON.stringify(product.name)};
+          })()`
+        );
+        const detail = await evaluate(
+          session,
+          `(() => ({
+            name: document.querySelector('.product_detail_name').textContent.trim(),
+            price: document.querySelector('.product_detail_price').textContent.trim(),
+            desc: document.querySelector('.product_detail_desc').textContent.trim(),
+          }))()`,
+          'product detail state'
+        );
+        expect(detail.name).to.equal(product.name);
+        expect(detail.price).to.equal(`${product.price}₽`);
+        expect(detail.desc).to.equal(product.description);
+
+        await clickByText(session, '.product_detail_back', '← Back to catalog', 'product detail back');
+        await waitForPage(session, 'app-catalog_page', 'app-product_detail');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (e) Login is e2e-drivable: qsi-inject_to holds the live input element,
+  // so setting .value via Runtime.evaluate and clicking Log In reaches
+  // onLoginSubmit, which reads .value and checks the password. A wrong
+  // password must surface the error and keep the form; the demo password
+  // ("password1") must open the logged-in panel.
+  it('login rejects a wrong password and accepts the demo credentials', async () => {
+    const user = USERS.find((candidate) => candidate.id === 'user1') ?? USERS[1];
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_login.png'),
+      renderedSelector: 'app-account_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await clickByText(session, '.app_nav_item', 'ACCOUNT', 'header ACCOUNT');
+        await waitForPage(session, 'app-account_page', 'app-catalog_page');
+        await waitFor(
+          session,
+          'login form visible',
+          `(() => !!document.querySelector('#login_username') && !!document.querySelector('#login_password'))()`
+        );
+
+        await setInputValue(session, '#login_username', user.username, 'login username (wrong password)');
+        await setInputValue(session, '#login_password', 'wrong-password', 'login password (wrong)');
+        await clickByText(session, 'app-account_page .btn_primary', 'Log In', 'login submit (wrong password)');
+        await waitFor(
+          session,
+          'wrong-password error shown',
+          `(() => {
+            const status = document.querySelector('.account_status');
+            return !!status && status.textContent.includes('Неверное имя пользователя или пароль');
+          })()`
+        );
+        expect(await evaluate(session, `(() => !!document.querySelector('#login_username'))()`, 'login form still visible')).to.equal(true);
+        expect(await evaluate(session, `(() => !document.querySelector('.account_user_panel'))()`, 'no logged-in panel after bad login')).to.equal(true);
+
+        await setInputValue(session, '#login_username', user.username, 'login username (correct)');
+        await setInputValue(session, '#login_password', user.password, 'login password (correct)');
+        await clickByText(session, 'app-account_page .btn_primary', 'Log In', 'login submit (correct)');
+        await waitFor(
+          session,
+          'logged-in account panel',
+          `(() => {
+            const panel = document.querySelector('.account_user_panel');
+            return !!panel && panel.textContent.includes(${JSON.stringify(user.username)})
+              && panel.textContent.includes(${JSON.stringify(user.email)});
+          })()`
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
   });
 });

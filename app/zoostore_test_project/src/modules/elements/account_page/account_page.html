@@ -1,6 +1,6 @@
 <div class="account_page">
     <div class="account_header">
-        <h2>Личный кабинет</h2>
+        <h2>{{txtPageTitle}}</h2>
     </div>
 
     <!-- Status message -->
@@ -10,71 +10,71 @@
 
     <!-- Login Form -->
     <div class="account_form" qsi-if="showLoginForm">
-        <h3>Вход в систему</h3>
+        <h3>{{txtLoginTitle}}</h3>
         <div class="form_group">
-            <label for="login_username">Имя пользователя:</label>
+            <label for="login_username">{{txtUsernameLabel}}</label>
             <input type="text" 
                    id="login_username" 
                    placeholder="Введите имя пользователя"
                    qsi-inject_to="loginUsername">
         </div>
         <div class="form_group">
-            <label for="login_password">Пароль:</label>
+            <label for="login_password">{{txtPasswordLabel}}</label>
             <input type="password" 
                    id="login_password" 
                    placeholder="Введите пароль"
                    qsi-inject_to="loginPassword">
         </div>
-        <button qsi-click="onLoginSubmit" class="btn_primary">Войти</button>
+        <button qsi-click="onLoginSubmit" class="btn_primary">{{txtLoginBtn}}</button>
         <p class="form_toggle">
-            Нет аккаунта? 
-            <a href="#" qsi-click="toggleForms">Зарегистрироваться</a>
+            {{txtNoAccount}}
+            <a href="#" qsi-click="toggleForms">{{txtRegBtn}}</a>
         </p>
     </div>
 
     <!-- Registration Form -->
     <div class="account_form" qsi-if="showRegForm">
-        <h3>Регистрация</h3>
+        <h3>{{txtRegTitle}}</h3>
         <div class="form_group">
-            <label for="reg_email">Email:</label>
+            <label for="reg_email">{{txtEmailLabel}}</label>
             <input type="email" 
                    id="reg_email" 
                    placeholder="Введите email"
                    qsi-inject_to="regEmail">
         </div>
         <div class="form_group">
-            <label for="reg_password">Пароль:</label>
+            <label for="reg_password">{{txtPasswordLabel}}</label>
             <input type="password" 
                    id="reg_password" 
                    placeholder="Введите пароль"
                    qsi-inject_to="regPassword">
         </div>
         <div class="form_group">
-            <label for="reg_confirm_password">Подтверждение пароля:</label>
+            <label for="reg_confirm_password">{{txtConfirmPasswordLabel}}</label>
             <input type="password" 
                    id="reg_confirm_password" 
                    placeholder="Повторите пароль"
                    qsi-inject_to="regConfirmPassword">
         </div>
-        <button qsi-click="onRegSubmit" class="btn_primary">Зарегистрироваться</button>
+        <button qsi-click="onRegSubmit" class="btn_primary">{{txtRegBtn}}</button>
         <p class="form_toggle">
-            Уже есть аккаунт? 
-            <a href="#" qsi-click="toggleForms">Войти</a>
+            {{txtHaveAccount}}
+            <a href="#" qsi-click="toggleForms">{{txtLoginBtn}}</a>
         </p>
     </div>
 
     <!-- Logged in user panel -->
     <div class="account_user_panel" qsi-if="isLoggedIn">
         <div class="user_info">
-            <h3>Добро пожаловать!</h3>
-            <p>Вы вошли как: {{currentUser.username}}</p>
-            <p>Email: {{currentUser.email}}</p>
-            <p>Роль: {{currentUser.role}}</p>
+            <h3>{{txtWelcomeMsg}}</h3>
+            <p>{{txtLoggedInAs}} {{displayUsername}}</p>
+            <p>{{txtEmailLabel}} {{displayEmail}}</p>
+            <p>{{txtRoleLabel}} {{displayRole}}</p>
         </div>
         
         <!-- Order search section with keydown/change events -->
         <div class="order_search">
-            <h4>Поиск по заказам</h4>
+            <h4>{{txtOrderSearchTitle}}</h4>
             <input type="text" 
                    placeholder="Введите номер заказа или дату..."
                    qsi-inject_to="searchQuery"
@@ -83,19 +83,19 @@
             <button qsi-mousedown="onSearchMousedown"
                     qsi-mouseup="onSearchMouseup"
                     qsi-keyup="onSearchKeyup"
-                    class="btn_search">🔍 Найти</button>
+                    class="btn_search">🔍 {{txtSearchBtn}}</button>
         </div>
 
         <!-- Subroute navigation -->
         <nav class="account-nav">
-            <button qsi-click="showProfile">Профиль</button>
-            <button qsi-click="showOrders">Заказы</button>
-            <button qsi-click="showSettings">Настройки</button>
+            <button qsi-click="showProfile">{{txtProfileNav}}</button>
+            <button qsi-click="showOrders">{{txtOrdersNav}}</button>
+            <button qsi-click="showSettings">{{txtSettingsNav}}</button>
         </nav>
         
         <!-- Subroute container -->
         <qsi-subroute name="account_pages"></qsi-subroute>
 
-        <button qsi-click="onLogout" class="btn_secondary">Выйти</button>
+        <button qsi-click="onLogout" class="btn_secondary">{{txtLogoutBtn}}</button>
     </div>
 </div>

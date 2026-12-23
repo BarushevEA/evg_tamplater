@@ -1,5 +1,11 @@
 <div class="app">
     <div class="app_header">
+        <nav class="app_nav">
+            <div class="app_nav_item" qsi-click="showCatalog">CATALOG</div>
+            <div class="app_nav_item" qsi-click="showCart">CART</div>
+            <div class="app_nav_item" qsi-click="showAccount">ACCOUNT</div>
+            <div class="app_nav_item" qsi-click="showTimers">TIMERS</div>
+        </nav>
         <app-lang_switcher qsi-inject_to="langSwitcher"></app-lang_switcher>
         <app-cart_badge qsi-inject_to="cartBadge"></app-cart_badge>
     </div>

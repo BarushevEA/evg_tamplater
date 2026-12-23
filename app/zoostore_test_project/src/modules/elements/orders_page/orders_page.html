@@ -1,4 +1,6 @@
 <div class="orders_page">
-    <h3>Мои заказы</h3>
-    <p>История заказов и статусы доставки.</p>
+    <h3>{{txtOrdersTitle}}</h3>
+    <p>{{txtOrdersSubtitle}}</p>
+    <div class="orders_empty" qsi-if="isEmpty">{{txtOrdersEmpty}}</div>
+    <div class="orders_list" qsi-if="!isEmpty">{{ordersText}}</div>
 </div>

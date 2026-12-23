@@ -24,14 +24,14 @@ export class Category_tab implements OnInit, OnCreate, OnDestroy {
             this.category = category;
             this.categoryName = category.name;
             this.categoryIcon = category.icon || "";
-            this.isActive = CATALOG_SERVICE.getSelectedCategory() === category.name;
+            this.isActive = CATALOG_SERVICE.getSelectedCategory() === category.id;
             this.root.detectChanges();
         });
 
         this.root.collect(
             catalogFilter$.subscribe(() => {
                 if (this.category) {
-                    this.isActive = CATALOG_SERVICE.getSelectedCategory() === this.category.name;
+                    this.isActive = CATALOG_SERVICE.getSelectedCategory() === this.category.id;
                     this.root.detectChanges();
                 }
             })
@@ -45,7 +45,7 @@ export class Category_tab implements OnInit, OnCreate, OnDestroy {
     }
 
     select(): void {
-        if (this.category) CATALOG_SERVICE.selectCategory(this.category.name);
+        if (this.category) CATALOG_SERVICE.selectCategory(this.category.id);
     }
 
     onMouseEnter(): void {

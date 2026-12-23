@@ -1,17 +1,31 @@
 <div class="cart">
-    <div class="cart_title">Корзина</div>
-    <div class="cart_empty" qsi-if="isEmpty">Корзина пуста. Добавьте товары из каталога.</div>
+    <div class="cart_title">{{txtCartTitle}}</div>
+    <div class="cart_confirmation" qsi-if="showConfirmation">
+        <div class="cart_empty">{{txtOrderConfirmed}}</div>
+        <div class="cart_total">
+            <div class="cart_total_label">{{txtOrderIdLabel}}</div>
+            <div class="cart_total_value">{{confirmationOrderId}}</div>
+        </div>
+        <div class="cart_total">
+            <div class="cart_total_label">{{txtTotalLabel}}</div>
+            <div class="cart_total_value">{{confirmationTotalLabel}}</div>
+        </div>
+        <div class="cart_actions">
+            <div class="cart_btn cart_btn_continue" qsi-click="continueShopping">{{txtContinueShopping}}</div>
+        </div>
+    </div>
+    <div class="cart_empty" qsi-if="showEmptyMessage">{{txtCartEmpty}}</div>
     <div class="cart_list">
         <app-cart_item qsi-for="items" qsi-channel="itemChannel"></app-cart_item>
     </div>
     <div class="cart_footer" qsi-if="!isEmpty">
         <div class="cart_total">
-            <div class="cart_total_label">Итого:</div>
+            <div class="cart_total_label">{{txtTotalLabel}}</div>
             <div class="cart_total_value">{{totalLabel}}</div>
         </div>
         <div class="cart_actions">
-            <div class="cart_btn cart_btn_checkout" qsi-click="checkout">Оформить заказ</div>
-            <div class="cart_btn cart_btn_continue" qsi-click="continueShopping">Продолжить покупки</div>
+            <div class="cart_btn cart_btn_checkout" qsi-click="checkout">{{txtCheckout}}</div>
+            <div class="cart_btn cart_btn_continue" qsi-click="continueShopping">{{txtContinueShopping}}</div>
         </div>
     </div>
 </div>

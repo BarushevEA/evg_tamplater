@@ -1,0 +1,98 @@
+@mixin product_detail() {
+    .product_detail {
+        padding: 20px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+    }
+
+    .product_detail_back {
+        display: inline-block;
+        margin-bottom: 16px;
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+
+    .product_detail_back:hover {
+        color: var(--text);
+    }
+
+    .product_detail_notfound {
+        padding: 20px 0;
+        color: var(--text-muted);
+    }
+
+    .product_detail_body {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+    }
+
+    .product_detail_img {
+        display: block;
+        width: 320px;
+        max-width: 100%;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+
+    .product_detail_info {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .product_detail_name {
+        font-size: 24px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .product_detail_category {
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    .product_detail_category_label {
+        margin-right: 6px;
+        color: var(--text);
+    }
+
+    .product_detail_desc {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text-muted);
+    }
+
+    .product_detail_price {
+        font-size: 22px;
+        font-weight: bold;
+        color: var(--text);
+    }
+
+    .product_detail_stock {
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    .product_detail_stock.product_detail_stock_out {
+        font-weight: bold;
+        color: var(--danger);
+    }
+
+    .product_detail_btn {
+        align-self: flex-start;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--on-primary);
+        font-size: 15px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .product_detail_btn:hover {
+        background: var(--primary-hover);
+    }
+}
