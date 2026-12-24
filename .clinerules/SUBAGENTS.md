@@ -205,6 +205,10 @@ subagent needs; the INSTRUCTIONS block contains exactly one logical step.
 This structure ensures the subagent has everything it needs in a predictable
 format, reducing ambiguity and the risk of misinterpretation.
 
+**Hard limit — subagent task text (and `/tmp/subagent_task.md` when file passing is used):** strictly ≤20 lines and ≤200 words, as written (blank lines count; words are whitespace-separated tokens). Telegraphic only: goal, exact paths, done-criterion, output path — block structure stays, no extra prose. Do not retell `.clinerules/` rules; the subagent loads them itself.
+
+If it does not fit: split into sequential micro-steps and pass the rest in later calls. Never cut meaning or write a long prompt to force it into one call.
+
 ### How to Execute a Subagent via Terminal
 Run a single sequential subagent at a time (local GPU processes one request queue) using isolated task execution and write the concise result to `/tmp/`:
 

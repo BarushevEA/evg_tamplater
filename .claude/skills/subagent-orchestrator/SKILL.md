@@ -106,6 +106,8 @@ flow fills the template, writes it to the file, and launches the subagent
 with `cline -y "$(cat /tmp/subagent_task.md)"` — never inline (see
 "Task passing via file").
 
+Filled templates must obey the hard limit in "Task passing via file" below.
+
 ### Planner prompt
 
 ```
@@ -163,6 +165,12 @@ first, then launches the subagent reading from that file:
 # 2. Launch the subagent reading the task from the file
 nohup cline -y "$(cat /tmp/subagent_task.md)" > /tmp/subagent_run.log 2>&1 &
 ```
+
+### Hard limit for `/tmp/subagent_task.md`
+
+Filled file: strictly ≤20 lines and ≤200 words, as written (blank lines count; words are whitespace-separated tokens). Telegraphic only: goal, exact paths, done-criterion, output path — block structure stays, no extra prose. Do not retell `.clinerules/` rules.
+
+If it does not fit: split into sequential micro-steps and pass the rest in later calls. Never cut meaning or write a long prompt to force it into one call.
 
 Why this is mandatory:
 - **Reliability:** inline prompts hit shell/terminal/node limits — long
