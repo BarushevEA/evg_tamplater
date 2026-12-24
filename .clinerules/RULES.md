@@ -89,6 +89,12 @@ files, running commands, making edits directly in the main conversation) is
 FORBIDDEN for task implementation — it violates context hygiene rules and
 pollutes the main conversation window with bulky output.
 
+**Exception — committing (no agents).** If the user asks to commit, do it
+directly in the main conversation, without subagents: no planner, no
+executor, no `cline -y`. First check `git status` / `git diff`, stage only
+the intended files, commit, then verify the post-commit state. This is a
+small, mechanical operation and does not need delegation.
+
 ## 4. Visual verification of demos
 
 After any change that can affect demo rendering or the build pipeline, run
