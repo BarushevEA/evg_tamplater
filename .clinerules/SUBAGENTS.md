@@ -264,6 +264,15 @@ Notes:
   action). Repeated identical polls can be mistaken for a loop and the flow
   gets frozen.
 
+### Mandatory Checkpoint Log After Every Subagent Poll
+
+1. Immediately after reading `/tmp/subagent_result.md` (before launching the
+   next subagent or making any edits), append a short 1-3 line timestamped
+   record to the active task's `log.md`: step ID, affected files/lines,
+   status (`APPROVED`/`REJECTED`/`DONE`), and next step.
+2. On resume after a break or timeout, read `log.md` first; steps already
+   logged `APPROVED`/`DONE` are never launched again.
+
 ### Mandatory Workflow
 1. Formulate a self-contained prompt with all necessary paths and constraints.
 2. Execute the `cline -y` command and wait for completion (use the background
