@@ -201,3 +201,35 @@ contents as if it had been.
   stdlib-only by design.
 - Do not claim that before/after screenshots exist unless they actually do;
   check the file on disk first.
+
+## 7. Операторы `qsi-*`: правила документации
+
+- Отдельный `docs/operators/RULES.md` не создаётся: правила
+  документации по операторам живут только здесь, в §7.
+- Приоритет источников при конфликте: `libs/` > `app/` > `README.md`.
+  `README.md` — вторичный источник; расхождения с `libs/` отмечаются,
+  а не разрешаются в пользу `README.md`.
+- Группировка: 1–2 оператора в файл; операторный файл — 40–80 строк;
+  `INDEX.md` — не более 50 строк.
+- В каждом операторном файле — разделы `Syntax`, `Example`,
+  `Edge cases`, `Common mistakes`. Без живого примера — честная
+  пометка «примеров в `app/` нет», а не выдуманный пример.
+- Сверяться с `libs/` и `app/` напрямую, не только по
+  `spec.md` (`operators_reference_investigation`, §6–§7).
+- `qsi-scroll`, `qsi-wheel`, `qsi-mousemove`: детекторы есть,
+  живых примеров в `app/` — 0. Описывать как реализованные,
+  без выдуманного примера; `README.md` не упоминает `qsi-mousemove`.
+- `qsi-handle` — legacy: пометить явно, предпочтительный аналог —
+  `qsi-inject_to`.
+- `qsi-i` и `html-block` — runtime-only: не авторские операторы,
+  в шаблонах не пишутся; описывать только как внутренние.
+- Пустые стабы `appText` / `qsiBind` (пустые `export class`):
+  всё поведение — в `rootUtils.ts`; lifecycle этих классов
+  не описывать.
+- Неизвестный `qsi-*`: в dev-сборке (`isDevMode`) — `console.warn`
+  (`warnUnknownQsiAttrs`); в production — молча игнорируется;
+  `templateHandler.js` атрибуты не валидирует.
+- Не выдумывать ограничения и поведение: `qsi-for` и `qsi-channel` —
+  только на custom app-элементах; ручной `txt-val` — только в
+  `optimized_project`, остальные `txt-val` создаёт runtime.
+
