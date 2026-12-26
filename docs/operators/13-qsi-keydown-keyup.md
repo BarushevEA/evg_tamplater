@@ -29,7 +29,7 @@
 
 Методы — `app/zoostore_test_project/src/modules/elements/catalog_page/catalog_page.ts:66` и `:75`; оба принимают `KeyboardEvent`: `keydown` реагирует только на `event.key === "Enter"`, `keyup` — debounce поиска на 200 мс.
 
-Другие примеры: только `keydown` — `app/simple_table/src/modules/elements/cell/cell.html:10` (`onKeyDown`, `cell.ts:51`, Enter завершает редактирование) и `app/optimized_project/src/modules/elements/main/main_1.html:21` (`keyDownInput`, `main_1.ts:41`); в `account_page.html:81` и `:85` `keydown` стоит на `input`, а `keyup` — на кнопке поиска.
+Другие примеры: только `keydown` — `app/simple_table/src/modules/elements/cell/cell.html:10` (`onKeyDown`, `cell.ts:51`, Enter завершает редактирование); в `account_page.html:81` и `:85` `keydown` стоит на `input`, а `keyup` — на кнопке поиска.
 
 ## Edge cases
 

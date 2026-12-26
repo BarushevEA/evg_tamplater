@@ -33,7 +33,7 @@
 
 Метод — `app/zoostore_test_project/src/modules/elements/account_page/account_page.ts:273`: принимает `Event`, берёт `event.target as HTMLInputElement` и читает `target.value`. На том же элементе `qsi-inject_to` детектируется раньше события (`rootUtils.ts:203` против `217`).
 
-Другие примеры: `app/tick_generator/src/modules/elements/main/main.html:58` (`setCustomFps`, `main.ts:91` — `+evt.target.value` и `setFPS`); `app/optimized_project/src/modules/elements/main/main_1.html:21` (`changeInput`, `main_1.ts:47`, рядом `qsi-keydown="keyDownInput"`); `app/simple_table/src/modules/elements/cell/cell.html:8` (`onChange`, `cell.ts:59` — без параметра, завершает редактирование через `setData()` и `detectChanges()`).
+Другие примеры: `app/tick_generator/src/modules/elements/main/main.html:58` (`setCustomFps`, `main.ts:91` — `+evt.target.value` и `setFPS`); `app/simple_table/src/modules/elements/cell/cell.html:8` (`onChange`, `cell.ts:59` — без параметра, завершает редактирование через `setData()` и `detectChanges()`).
 
 ## Edge cases
 
