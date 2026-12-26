@@ -1,13 +1,23 @@
-# `<txt-val>`
+# `<txt-val>` — внутренний / deprecated
 
-Тег текстовой привязки, как `<qsi-bind>`, но пишется в `innerHTML`,
-а не в `textContent`. Корневой тег `E_ROOT_TAG.TEXT_VALUE = "TXT-VAL"`
+> ⚠️ **Внутренний тег фреймворка, deprecated для автора.**
+> Не использовать в новых шаблонах. Для текстовой привязки пишите
+> `{{имя}}` или `<qsi-bind>имя</qsi-bind>` — см. `04-qsi-bind.md`.
+> Этот файл — только описание внутреннего механизма runtime: как тег
+> детектируется, обновляется и переиспользуется пулом для `qsi-if`/`qsi-for`.
+
+Корневой тег `E_ROOT_TAG.TEXT_VALUE = "TXT-VAL"`
 (`libs/enums/E_ROOT_TAG.ts:2`), регистрируемый как `txt-val`
-(`libs/elements/registrator/registerRootElements.ts:10`).
+(`libs/elements/registrator/registerRootElements.ts:10`). Поведение задаёт
+не класс, а `rootUtils.ts`: класс `QSI_APP_ROOT_AppTxt` — пустой стаб
+(`libs/elements/rootElements/appText.ts:1-2`) без lifecycle.
 
-## Syntax
+## Syntax (internal)
 
-- Форма: `<txt-val>имя</txt-val>`, где `имя` — поле или имя функции из `ahe_cmt`.
+- Форма в runtime: `<txt-val>имя</txt-val>`, где `имя` — поле или имя
+  функции из `ahe_cmt`. Это не авторский синтаксис: сборка `{{...}}`
+  превращает только в `<qsi-bind>`
+  (`libs/js/custom_element/getStringFromFile.js:12-13`).
 - Детектор — `detectVariables` (`libs/elements/rootElements/rootUtils.ts:449-470`):
   `tagName === E_ROOT_TAG.TEXT_VALUE` и непустой `innerHTML` (450-451),
   содержимое разбирается через `getDetails` (453).
@@ -18,13 +28,12 @@
   пропуск при совпадении с `lastData` (675, 753), ошибка — `console.error`
   `'[Qusi] Binding update failed:'` (680, 758). Вызов — `RootHtmlElement.ts:252-253`.
 - В `handleInjections` (`rootUtils.ts:193-196`) `detectVariables` идёт первым; при успехе — `return`.
-- Сборка `<txt-val>` не генерирует: `libs/js/custom_element/getStringFromFile.js:12-13`
-  заменяет только `{{`/`}}` на `<qsi-bind>...</qsi-bind>`.
 
-## Example
+## Example (historical)
 
-Ручные `<txt-val>` есть только в `app/optimized_project` — всего 21
-в `app/**/*.html`. Пример:
+Исторический пример из раннего демо — **не рекомендация и не образец
+для копирования**. Ручные `<txt-val>` есть только в `app/optimized_project` —
+всего 21 в `app/**/*.html`. Пример:
 `app/optimized_project/src/modules/elements/main/main.html:2`
 
 ```html
@@ -33,7 +42,7 @@
 
 Соседи по шаблону: `<txt-val>appInfo</txt-val>` (строка 4),
 `<txt-val>currentReceipt</txt-val>` (строка 19, внутри `<pre>`).
-Имя внутри тега — поле контроллера, как и в `<qsi-bind>`.
+Сейчас такой код заменяется на `{{name}}` / `<qsi-bind>name</qsi-bind>`.
 
 ## Edge cases
 
@@ -58,11 +67,14 @@
 
 ## Common mistakes
 
-- Думать, что `appText.ts` что-то делает: пустой `export class QSI_APP_ROOT_AppTxt { }`
-  (`libs/elements/rootElements/appText.ts:1-2`) без lifecycle; поведение — в `rootUtils.ts`.
-- Писать `<txt-val>` для обычного текста вместо `<qsi-bind>`: `innerHTML` (677, 755)
-  интерпретирует разметку, а `<qsi-bind>` через `textContent` её экранирует (696).
+- Писать `<txt-val>` в новом шаблоне вместо `<qsi-bind>` / `{{...}}`:
+  тег deprecated, а `innerHTML` (677, 755) интерпретирует разметку,
+  тогда как `<qsi-bind>` через `textContent` (696) её экранирует.
+- Копировать ранний `app/optimized_project` как образец: это исторический
+  пример, а не рекомендованный стиль.
 - Ожидать, что `{{...}}` превращается в `<txt-val>`: сборка делает только `<qsi-bind>` (12-13).
 - Писать свои `<txt-val>`-holder'ы для `qsi-if`/`qsi-for`: их создаёт runtime из пула
   (`rootUtils.ts:295, 345`); автор пишет сам элемент с `qsi-if`/`qsi-for`.
+- Думать, что `appText.ts` что-то делает: пустой `export class QSI_APP_ROOT_AppTxt { }`
+  (`libs/elements/rootElements/appText.ts:1-2`) без lifecycle; поведение — в `rootUtils.ts`.
 - Задавать выражение `a + b` или `fn(1)`: в `ahe_cmt` ищется именно такая строка целиком (453, 441).

@@ -15,7 +15,7 @@
 
 | Категория | Операторы |
 |---|---|
-| Binding и отображение | `qsi-src`, `qsi-if`, `qsi-cls`, `<qsi-bind>`, `<txt-val>` |
+| Binding и отображение | `qsi-src`, `qsi-if`, `qsi-cls`, `<qsi-bind>`, `<txt-val>` (internal/deprecated) |
 | Итерация | `qsi-for` |
 | События (12) | `qsi-click`, `qsi-change`, `qsi-keydown`, `qsi-keyup`, `qsi-dblclick`, `qsi-scroll`, `qsi-wheel`, `qsi-mouseleave`, `qsi-mouseenter`, `qsi-mouseup`, `qsi-mousedown`, `qsi-mousemove` |
 | Элементы и каналы | `qsi-inject_to`, `qsi-channel`, `qsi-handle` (legacy) |
@@ -23,7 +23,9 @@
 | Оболочка компонентов | `app-*`, `html-block` (runtime-only) |
 | Примитивы | значение/функция, `!`, `ahe_cmt`, `lastData`, `clsSeparator`, `txtValBuffer` |
 
-Итого: 19 `qsi-*` + 6 тегов + примитивы.
+Итого: 19 `qsi-*` + 6 тегов + примитивы. `<txt-val>` — internal/deprecated
+для автора: в новых шаблонах не писать, использовать `{{}}` или `<qsi-bind>`;
+пул `txtValBuffer` для holder'ов `qsi-if`/`qsi-for` — внутренний механизм runtime.
 
 ## Source-of-truth по категориям
 
@@ -41,14 +43,11 @@
 
 ## Порядок детекции
 
-Детекция — в `detectInjectedData` → `handleInjections`
-(`rootUtils.ts:164-227`):
+Детекция — в `detectInjectedData` → `handleInjections` (`rootUtils.ts:164-227`):
 
 1. `detectForCycle` (`rootUtils.ts:167`) — `qsi-for` обрабатывается
    до `handleInjections`.
-2. Для одиночного ребёнка: `detectVariables` (`txt-val`) и
-   `detectBindVariables` (`qsi-bind`) — с early return
-   (`rootUtils.ts:193-201`).
+2. Для одиночного ребёнка: `detectVariables` (`txt-val`) и `detectBindVariables` (`qsi-bind`) — с early return (`rootUtils.ts:193-201`).
 3. Затем в порядке вызовов `rootUtils.ts:203-220`: `qsi-inject_to` →
    `qsi-channel` → `qsi-src` → 12 событий (`click`, `mouseleave`,
    `mouseenter`, `mouseup`, `mousedown`, `mousemove`, `keydown`,
@@ -73,8 +72,8 @@
 
 - Выдумывать атрибуты вида `qsi-*`, которых нет в `E_DATA_MARKER`.
 - Описывать `qsi-i` как авторский оператор — он внутренний.
+- Писать `<txt-val>` в новом шаблоне: тег internal/deprecated — использовать `{{}}` или `<qsi-bind>`; holder'ы `txt-val` для `qsi-if`/`qsi-for` создаёт runtime из пула `txtValBuffer`, а не автор.
 - Описывать `{{}}` как runtime-фичу: это build-time замена на
   `<qsi-bind>` (см. `03-interpolation.md`).
 - Описывать lifecycle пустых стабов `appText`/`qsiBind`; брать `README.md` за истину при расхождении с `libs/`.
-- Рекомендовать `qsi-handle` вместо `qsi-inject_to` (legacy) и писать
-  `html-block` в шаблоны (runtime-only).
+- Рекомендовать `qsi-handle` вместо `qsi-inject_to` (legacy) и писать `html-block` в шаблоны (runtime-only).
