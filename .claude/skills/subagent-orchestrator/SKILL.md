@@ -48,8 +48,10 @@ and acceptance criteria. It does NOT execute any steps.
 receives a self-contained prompt with CONTEXT and INSTRUCTIONS for that step only.
 It does NOT know about previous or future steps.
 
-**Audit** — after all steps complete, run `task-reviewer` to verify the work
-meets acceptance criteria. The audit verdict is recorded in the task's `log.md`.
+**Audit** — partitioned audit (see Audit): after all steps complete, per-part
+read-only `task-reviewer` auditors verify their part, and one synthesis
+subagent merges the partial reports into the verdict. The audit verdict is
+recorded in the task's `log.md`.
 
 ## Workflow
 
@@ -67,7 +69,7 @@ meets acceptance criteria. The audit verdict is recorded in the task's `log.md`.
    c. If success → reads result, moves to next step
    d. If stalled → calls planner again with clarifications
       ("step X is too complex, decompose into sub-steps")
-5. Main flow: after all steps, runs audit (task-reviewer)
+5. Main flow: after all steps, runs partitioned audit (see Audit)
 ```
 
 ## Plan template
@@ -221,10 +223,29 @@ go to `tmp/epics/{epic}/tasks/{task}/subagent_reports/` (see Notes).
 
 ## Audit
 
+Partitioned audit (not a single whole-task pass): the main flow first splits
+the task by aspect and/or file groups (e.g. plan/acceptance, code, tests/tsc,
+docs/regression) into self-contained parts, each fitting a ≤20-line
+`/tmp/subagent_task.md` and a ~5-minute soft budget; one sequential read-only
+auditor per part (via `nohup` + poll, scope = its part only) writes a partial
+report to `tmp/epics/{epic}/tasks/{task}/task_review/parts/part_{N}.md`
+(create the `parts/` dir; verdict version `review_V{N}.md` per
+`task-reviewer`); after all parts, one synthesis subagent (read-only on
+sources, writes only the verdict file) merges the partial reports into a
+single `review_V{N}.md`, with APPROVED only if every part has zero critical
+AND zero major findings (minor findings are OK) — any missing or failed
+part means no APPROVED and only that part is re-run.
+
+Per-part stall/loop handling reuses the existing soft budget, repeat-command
+detector, kill-and-restart-once, and planner-decomposition rules per part
+(never a whole-task retry); never run `cline -y` in parallel, pass each task
+via file, and keep auditors read-only.
+
 After all steps are completed:
 
-1. Run `task-reviewer` skill (see RULES.md §5)
-2. Review the subagent's verdict and findings
+1. Run the partitioned audit above (`task-reviewer` per part, then synthesis;
+   see RULES.md §5)
+2. Review the synthesis verdict and findings
 3. Record the verdict in the task's `log.md` (block label `audit`)
 4. If verdict is REJECTED: fix critical/major issues and re-audit
 
