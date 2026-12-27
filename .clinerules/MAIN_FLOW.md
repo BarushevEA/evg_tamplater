@@ -18,6 +18,13 @@ bound by their own rule — never spawn nested subagents (anti-recursion).
    `/tmp/subagent_task.md` (and epic bookkeeping files)
 3. **run_commands** — only: launching a subagent via `nohup cline -y ...` and
    poll loops waiting for the result
+4. **run_commands (git, committing exception only)** — only when the user
+   explicitly asks to commit: `git status` / `git diff`, `git add` with
+   explicit intended file paths only, `git commit`, and post-commit
+   `git status` / `git log -1` verification. No other git commands, no
+   editor edits, no file creation/modification to prepare the commit.
+   (Deliberate, narrow weakening of the mechanical tripwire: this gate
+   depends on the user's explicit request, not only on the command form.)
 
 Any other command is a violation, even if it feels like a "quick check".
 The rule is applied mechanically, without judging the situation.
