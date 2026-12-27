@@ -103,7 +103,7 @@ Compare against the base branch determined in Step 4:
    - **Behavioral changes**: Could existing apps/components receive different output?
    - **Side effects**: Are there new side effects in existing methods or at module level?
    - **Dependency impact**: If a core file (`libs/elements/rootElements/*`,
-     `libs/Observables/*`, `buildTemplateHandler/*`) was modified, trace the
+     `buildTemplateHandler/*`) was modified, trace the
      impact to dependent code (apps, custom elements, other handlers)
 3. Run the tests and capture the exact passing/failing counts:
    ```bash

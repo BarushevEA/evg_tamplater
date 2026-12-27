@@ -1,7 +1,7 @@
 ---
 name: task-planner
 description: |
-  Create, decompose, and continue implementation tasks for EVG Observable as
+  Create, decompose, and continue implementation tasks for this repository (evg_tamplater, package qusi) as
   token-budgeted epic/task units under tmp/. Use this skill whenever the user says
   "создай задачу", "декомпозируй", "новый таск", "составь план", "create task",
   "plan epic", "decompose", "start task", "continue task", "task status", or wants
