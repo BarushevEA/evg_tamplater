@@ -129,14 +129,23 @@ After a task is completed (all acceptance criteria met and verified), it is
 MANDATORY to run a task review through a subagent and inspect its findings
 before considering the task finished:
 
-1. Launch the review via `cline -y` following the `task-reviewer` skill
-   (background `nohup` + poll pattern; the subagent is read-only and writes
-   the report to `tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`).
-2. Read the subagent's verdict and findings — do not skip this step.
+1. Run a partitioned audit via `cline -y` following the
+   `subagent-orchestrator` Audit and the `task-reviewer` skill (background
+   `nohup` + poll pattern): launch one sequential read-only auditor per
+   part via `/tmp/subagent_task.md` (never parallel), each writing to
+   `tmp/epics/{epic-name}/tasks/{task-slug}/task_review/parts/part_{N}.md`
+   (create `parts/`); then launch one synthesis subagent (read-only on
+   sources, writes only the verdict file) merging the parts into a single
+   `tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`.
+   The verdict is APPROVED only if every part has zero critical AND zero
+   major findings; a missing or failed part means no APPROVED — re-run
+   only that part.
+2. Read the synthesis verdict and findings — do not skip this step.
 3. Record the verdict and findings in the task's `log.md` (block label
    `audit`) and report them to the user.
 4. If the verdict is REJECTED (any critical or major issue), fix the issues
-   and run the review again; a task is not done until APPROVED.
+   and re-audit (only the affected parts plus synthesis); a task is not
+   done until APPROVED.
 
 ## 6. Viewing images
 

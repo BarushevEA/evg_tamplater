@@ -129,12 +129,27 @@ Compare against the base branch determined in Step 4:
 
 ## Review Output
 
-Create the review file at
-`tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`.
+Partitioned audit (per `subagent-orchestrator` Audit): a per-part auditor is
+read-only and writes ONLY its partial report to
+`tmp/epics/{epic-name}/tasks/{task-slug}/task_review/parts/part_{N}.md`
+(create `parts/`); it does NOT write `review_V{N}.md` directly. After all
+parts complete, one synthesis subagent (read-only on sources, writes only
+the verdict file) merges the partial reports into the single final review
+file at
+`tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`,
+with APPROVED only if every part has zero critical AND zero major findings
+(minor findings are OK); any missing/failed part → no APPROVED, re-run
+only that part.
 
 Determine the version number by checking if the `task_review/` directory already exists
 and contains previous review files. If `review_V1.md` exists, create `review_V2.md`, etc.
 If the directory doesn't exist, create it and start with `review_V1.md`.
+
+Standalone / non-partitioned invocation: if invoked directly without a
+partitioned audit (no parts, no synthesis), preserve the existing behaviour:
+the single auditor writes `review_V{N}.md` directly using the versioning
+rule above. When a partitioned audit is in play, a direct write of
+`review_V{N}.md` by a per-part auditor is not allowed.
 
 ### Review File Format
 
