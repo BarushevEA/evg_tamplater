@@ -60,16 +60,25 @@ recorded in the task's `log.md`.
 2. Main flow: writes the planner prompt to /tmp/subagent_task.md and calls
    the planner subagent
    → planner writes execution plan to /tmp/execution_plan.md
-3. Main flow: reads plan, verifies structure
+3. Main flow: reads plan, verifies structure, then ALWAYS writes repo
+   `tmp/last_active_plan.md` (never `/tmp`) — unconditionally, never gated
+   on any in-progress/status field. It records epic/task, source plan
+   (`/tmp/execution_plan.md`), current step, completed steps, next step,
+   and a plan snapshot. Read it ONLY on session recovery after an
+   interruption, never routinely; on recovery resume from the current
+   step without redoing completed/approved steps.
 4. Main flow: for each step:
    a. Forms prompt (CONTEXT + INSTRUCTIONS for this step) and writes it to
       /tmp/subagent_task.md (see "Task passing via file")
    b. Runs executor subagent via `cline -y "$(cat /tmp/subagent_task.md)"`
       (nohup + poll; soft budget ~5 min, see "Timeout & recovery")
-   c. If success → reads result, moves to next step
+   c. If success → reads result, updates `tmp/last_active_plan.md`
+      (current/completed/next steps), moves to next step
    d. If stalled → calls planner again with clarifications
       ("step X is too complex, decompose into sub-steps")
-5. Main flow: after all steps, runs partitioned audit (see Audit)
+5. Main flow: after all steps, runs partitioned audit (see Audit); on
+   verified completion delete `tmp/last_active_plan.md` (best effort —
+   stale leftovers are harmless since routine sessions never read it)
 ```
 
 ## Plan template
