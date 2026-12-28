@@ -8,7 +8,6 @@ export class Header implements OnInit, OnCreate, OnDestroy {
 
     // Localized nav texts (see refreshTexts)
     txtNavCatalog: string = "";
-    txtNavCart: string = "";
     txtNavAccount: string = "";
     txtNavTimers: string = "";
 
@@ -31,7 +30,6 @@ export class Header implements OnInit, OnCreate, OnDestroy {
 
     refreshTexts(): void {
         this.txtNavCatalog = LOCALIZATION_SERVICE.getText(navTxt.navCatalog);
-        this.txtNavCart = LOCALIZATION_SERVICE.getText(navTxt.navCart);
         this.txtNavAccount = LOCALIZATION_SERVICE.getText(accountTxt.pageTitle);
         this.txtNavTimers = LOCALIZATION_SERVICE.getText(timersTxt.pageTitle);
     }
@@ -41,10 +39,6 @@ export class Header implements OnInit, OnCreate, OnDestroy {
 
     showCatalog(): void {
         ROUTE().SHOW_PAGE("CATALOG");
-    }
-
-    showCart(): void {
-        ROUTE().SHOW_PAGE("CART");
     }
 
     showAccount(): void {

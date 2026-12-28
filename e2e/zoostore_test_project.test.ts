@@ -312,12 +312,12 @@ describe('zoostore_test_project e2e (CDP)', () => {
     }
   };
 
-  const getBadgeText = async (session: any): Promise<string | null> => {
+  const getBadgeText = async (session: any): Promise<string> => {
     return evaluate(
       session,
       `(() => {
-        const el = document.querySelector('app-cart_badge .cart_badge');
-        return el ? el.textContent.trim() : null;
+        const el = document.querySelector('app-cart_badge .cart_badge_count');
+        return el ? el.textContent.trim() : '';
       })()`,
       'cart badge'
     );
@@ -328,7 +328,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       session,
       `cart badge "${expected}"`,
       `(() => {
-        const el = document.querySelector('app-cart_badge .cart_badge');
+        const el = document.querySelector('app-cart_badge .cart_badge_count');
         return !!el && el.textContent.trim() === ${JSON.stringify(expected)};
       })()`
     );
@@ -916,8 +916,18 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expect(await getBadgeText(session)).to.equal('');
 
         await clickAddToCartFor(session, product.id);
-        await waitForBadge(session, '🛒 1');
-        expect(await getBadgeText(session)).to.equal('🛒 1');
+        await waitForBadge(session, '1');
+        expect(await getBadgeText(session)).to.equal('1');
+        expect(
+          await evaluate(
+            session,
+            `(() => {
+              const icon = document.querySelector('app-cart_badge .cart_badge_icon');
+              return !!icon && icon.textContent.includes('🛒');
+            })()`,
+            'cart badge icon'
+          )
+        ).to.equal(true);
 
         await clickBadge(session);
         await waitForPage(session, 'app-cart_page', 'app-catalog_page');
@@ -945,7 +955,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expect(state.footerTotal).to.equal(`${product.price}₽`);
 
         await clickCartQty(session, product.id, '+', 'increase quantity');
-        await waitForBadge(session, '🛒 2');
+        await waitForBadge(session, '2');
         await waitFor(
           session,
           'quantity 2 displayed',
@@ -964,7 +974,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expect(state.footerTotal).to.equal(`${product.price * 2}₽`);
 
         await clickCartQty(session, product.id, '−', 'decrease quantity');
-        await waitForBadge(session, '🛒 1');
+        await waitForBadge(session, '1');
         await waitFor(
           session,
           'quantity 1 displayed again',
@@ -1002,7 +1012,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
         await waitForPage(session, 'app-catalog_page');
         await ensureEnglish(session);
         await clickAddToCartFor(session, product.id);
-        await waitForBadge(session, '🛒 1');
+        await waitForBadge(session, '1');
         await clickBadge(session);
         await waitForPage(session, 'app-cart_page', 'app-catalog_page');
         await waitFor(

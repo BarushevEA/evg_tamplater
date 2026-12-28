@@ -1,1 +1,59 @@
-@mixin header() {}
+@mixin header() {
+  .app_nav {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .app_header_cluster {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+  }
+
+  .app_nav_item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 36px;
+    min-width: 160px;
+    cursor: pointer;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--hover-overlay);
+    }
+  }
+
+  .app_nav_item.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 860px) {
+    .app_header {
+      padding: 12px;
+    }
+
+    .app_header h1 {
+      white-space: nowrap;
+      flex: 0 1 auto;
+    }
+
+    .app_nav_item {
+      min-width: 0;
+      padding: 8px 12px;
+    }
+  }
+}

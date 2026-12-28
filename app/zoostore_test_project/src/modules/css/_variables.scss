@@ -16,27 +16,6 @@ $app-min-height: 100%;
 $app-max-width: 800px;
 $app-max-height: 100%;
 
-// app header
-$header-width: 100%;
-$header-height: 100px;
-$header-delta: 5px;
-$header-padding: $header-delta*2;
-
-// header menu
-$header-menu-width: $header-height - $header-padding - $header-delta;
-$header-menu-height: $header-menu-width;
-$header-menu-icon: "assets/images/menu.png";
-
-// header choice
-$header-choice-width: 100%;
-$header-choice-height: $header-menu-width;
-$header-choice-margin: $header-delta*2;
-
-// header account
-$header-account-width: $header-menu-width;
-$header-account-height: $header-menu-width;
-$header-account-icon: "assets/images/account.png";
-
 // app main
 $main-width: 100%;
 $main-height: 100%;

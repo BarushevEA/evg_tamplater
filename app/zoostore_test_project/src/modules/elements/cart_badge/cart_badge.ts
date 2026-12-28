@@ -4,6 +4,7 @@ import {CART_SERVICE, cartItems$} from "../../services/cartService";
 
 export class Cart_badge implements OnInit, OnCreate, OnDestroy {
     name: string;
+    hasCount: boolean;
     countLabel: string;
 
     constructor(readonly root: RootBehavior) {
@@ -32,6 +33,7 @@ export class Cart_badge implements OnInit, OnCreate, OnDestroy {
 
     private updateCount(): void {
         const count = CART_SERVICE.getCount();
-        this.countLabel = count > 0 ? `🛒 ${count}` : "";
+        this.hasCount = count > 0;
+        this.countLabel = String(count);
     }
 }

@@ -1,4 +1,6 @@
 @use "theme";
+@use "fonts";
+@use "../elements/header/header";
 @use "../elements/category_tab/category_tab";
 @use "../elements/product_card/product_card";
 @use "../elements/product_detail/product_detail";
@@ -20,6 +22,11 @@
   min-height: 100vh;
 
   .app_header {
+    position: sticky;
+    top: 0;
+    height: 64px;
+    box-sizing: border-box;
+    z-index: 10;
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -35,6 +42,7 @@
     margin: 0 auto;
   }
 
+  @include header.header();
   @include category_tab.category_tab();
   @include product_card.product_card();
   @include product_detail.product_detail();

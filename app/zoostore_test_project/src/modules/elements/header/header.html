@@ -1,10 +1,12 @@
     <div class="app_header">
+        <h1>Zoo Store</h1>
         <nav class="app_nav">
             <div class="app_nav_item" qsi-click="showCatalog">{{txtNavCatalog}}</div>
-            <div class="app_nav_item" qsi-click="showCart">{{txtNavCart}}</div>
             <div class="app_nav_item" qsi-click="showAccount">{{txtNavAccount}}</div>
             <div class="app_nav_item" qsi-click="showTimers">{{txtNavTimers}}</div>
         </nav>
-        <app-lang_switcher qsi-inject_to="langSwitcher"></app-lang_switcher>
-        <app-cart_badge qsi-inject_to="cartBadge"></app-cart_badge>
+        <div class="app_header_cluster">
+            <app-lang_switcher qsi-inject_to="langSwitcher"></app-lang_switcher>
+            <app-cart_badge qsi-inject_to="cartBadge"></app-cart_badge>
+        </div>
     </div>
