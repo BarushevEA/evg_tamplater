@@ -1,5 +1,6 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
 import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
+import {ROUTE_COMMAND} from "../../../settings/routes";
 import {IProduct} from "../../env/types";
 import {CATALOG_SERVICE, selectedProduct$} from "../../services/catalogService";
 import {CART_SERVICE} from "../../services/cartService";
@@ -82,7 +83,7 @@ export class Product_detail implements OnInit, OnCreate, OnDestroy {
     }
 
     goBack(): void {
-        ROUTE().SHOW_PAGE("CATALOG");
+        ROUTE().SHOW_PAGE(ROUTE_COMMAND.CATALOG);
     }
 
     private applyProduct(product: IProduct | undefined): void {

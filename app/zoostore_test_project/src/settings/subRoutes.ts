@@ -4,8 +4,6 @@ import {Profile_page} from "../modules/elements/profile_page/profile_page";
 import {Orders_page} from "../modules/elements/orders_page/orders_page";
 import {Settings_page} from "../modules/elements/settings_page/settings_page";
 
-export const START_SUB_ROUTES_REGISTRATION = () => true;
-
 const accountPages = new APP_SUB_ROUTE(E_SUB_ROUTE.ACCOUNT_PAGES, SUB_ROUTE_PAGE.Profile);
 accountPages
     .addPage(SUB_ROUTE_PAGE.Profile, Profile_page)

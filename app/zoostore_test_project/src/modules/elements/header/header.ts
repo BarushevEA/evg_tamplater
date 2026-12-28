@@ -1,5 +1,6 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
 import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
+import {ROUTE_COMMAND} from "../../../settings/routes";
 import {LOCALIZATION_SERVICE} from "../../services/localizationService";
 import {accountTxt, navTxt, timersTxt} from "../../env/Languages";
 
@@ -38,14 +39,14 @@ export class Header implements OnInit, OnCreate, OnDestroy {
     }
 
     showCatalog(): void {
-        ROUTE().SHOW_PAGE("CATALOG");
+        ROUTE().SHOW_PAGE(ROUTE_COMMAND.CATALOG);
     }
 
     showAccount(): void {
-        ROUTE().SHOW_PAGE("ACCOUNT");
+        ROUTE().SHOW_PAGE(ROUTE_COMMAND.ACCOUNT);
     }
 
     showTimers(): void {
-        ROUTE().SHOW_PAGE("TIMERS");
+        ROUTE().SHOW_PAGE(ROUTE_COMMAND.TIMERS);
     }
 }

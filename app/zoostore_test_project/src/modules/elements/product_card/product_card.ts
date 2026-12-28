@@ -1,6 +1,7 @@
 
 import {IChannel, OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
 import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
+import {ROUTE_COMMAND} from "../../../settings/routes";
 import {IProduct} from "../../env/types";
 import {CATALOG_SERVICE} from "../../services/catalogService";
 import {CART_SERVICE} from "../../services/cartService";
@@ -64,7 +65,7 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
     openProduct(): void {
         if (!this.product) return;
         CATALOG_SERVICE.selectProduct(this.product.id);
-        ROUTE().SHOW_PAGE("PRODUCT");
+        ROUTE().SHOW_PAGE(ROUTE_COMMAND.PRODUCT);
     }
 
     addToCart(evt: MouseEvent): void {

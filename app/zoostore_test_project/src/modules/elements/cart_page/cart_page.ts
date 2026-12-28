@@ -1,5 +1,6 @@
 import {IChildChannel, OnCreate, OnDestroy, OnInit, OnMessage, RootBehavior} from "qusi/libs/env/types";
 import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
+import {ROUTE_COMMAND} from "../../../settings/routes";
 import {ICartItem} from "../../env/types";
 import {CART_SERVICE, cartItems$} from "../../services/cartService";
 import {ORDERS_SERVICE} from "../../services/ordersService";
@@ -89,7 +90,7 @@ export class Cart_page implements OnInit, OnCreate, OnDestroy, OnMessage {
     }
 
     continueShopping(): void {
-        ROUTE().SHOW_PAGE("CATALOG");
+        ROUTE().SHOW_PAGE(ROUTE_COMMAND.CATALOG);
     }
 
     onMessage(message: any): void {

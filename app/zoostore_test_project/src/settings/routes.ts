@@ -5,8 +5,6 @@ import {Account_page} from "../modules/elements/account_page/account_page";
 import {Timers_demo} from "../modules/elements/timers_demo/timers_demo";
 import {Product_detail} from "../modules/elements/product_detail/product_detail";
 
-export const START_ROUTES_REGISTRATION = () => true;
-
 export enum ROUTE_COMMAND {
     CATALOG = "CATALOG",
     CART = "CART",
