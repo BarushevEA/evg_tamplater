@@ -8,9 +8,11 @@ import {
   USERS,
 } from '../app/zoostore_test_project/src/modules/env/mockData';
 
-// Seed name/description are ILocalizedSeedText (EN/UA/RU); the app boots in
-// EN and renders flat localized strings, so every rendered-text expectation
-// must resolve through pick() -- never use .name/.description as a string.
+// Seed name/description are ILocalizedSeedText (EN/UA/RU). The initial
+// locale is navigator-derived when localStorage is empty (fresh CDP
+// profile: uk-UA -> UA), so EN-assuming tests must call ensureEnglish()
+// first; every rendered-text expectation must resolve through pick() --
+// never use .name/.description as a string.
 const pick = (text: ILocalizedSeedText, locale: 'EN' | 'UA' | 'RU'): string =>
   text[locale] ?? text.EN ?? text.RU ?? '';
 
@@ -196,10 +198,38 @@ describe('zoostore_test_project e2e (CDP)', () => {
         .map((el) => ({ text: el.textContent.trim(), active: el.classList.contains('active') })))()`,
       'lang switcher state'
     );
-    if (!Array.isArray(state) || state.length !== 2) {
-      throw new Error('Lang switcher state unavailable: expected 2 .lang_btn elements');
+    if (!Array.isArray(state) || state.length !== 3) {
+      throw new Error('Lang switcher state unavailable: expected 3 .lang_btn elements');
     }
     return state as Array<{ text: string; active: boolean }>;
+  };
+
+  // Deterministically establish EN: smokePage uses a fresh Chrome profile,
+  // so localStorage is empty and the initial locale follows
+  // navigator.language (uk-UA -> UA on this host). Clicking EN (even when
+  // already active) also persists 'EN' under zoostore-locale, so the
+  // postcondition covers active state, document.lang and storage.
+  const ensureEnglish = async (session: any): Promise<void> => {
+    await waitFor(
+      session,
+      'lang switcher buttons',
+      `(() => document.querySelectorAll('app-lang_switcher .lang_btn').length === 3)()`
+    );
+    await clickByText(session, 'app-lang_switcher .lang_btn', 'EN', 'lang EN (ensure EN)');
+    await waitFor(
+      session,
+      'EN active',
+      `(() => {
+        const buttons = Array.from(document.querySelectorAll('app-lang_switcher .lang_btn'))
+          .map((el) => ({ text: el.textContent.trim(), active: el.classList.contains('active') }));
+        return buttons.length === 3
+          && buttons.find((b) => b.text === 'EN').active === true
+          && buttons.find((b) => b.text === 'UA').active === false
+          && buttons.find((b) => b.text === 'RU').active === false
+          && document.documentElement.lang === 'en'
+          && localStorage.getItem('zoostore-locale') === 'EN';
+      })()`
+    );
   };
 
   // --- Search / cart / login input helpers (Step 24) -----------------------
@@ -472,6 +502,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
         await clickByText(session, '.app_nav_item', 'Account', 'header Account');
         await waitForPage(session, 'app-account_page', 'app-catalog_page');
         await clickByText(session, '.app_nav_item', 'Timers', 'header Timers');
@@ -518,6 +549,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       screenshotPath,
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
+        await ensureEnglish(session);
         // Baseline: unfiltered catalog shows every product.
         await waitFor(session, 'unfiltered catalog cards', cardsPredicate(expectedAllNames));
         let state = await getCatalogState(session);
@@ -551,10 +583,10 @@ describe('zoostore_test_project e2e (CDP)', () => {
     expect(consoleErrors).to.deep.equal([]);
   });
 
-  it('language switcher clicks change catalog text and active state (EN/UA)', async () => {
+  it('language switcher clicks change catalog text and active state (EN/UA/RU)', async () => {
     // Expected strings come from env/Languages/catalog.ts
-    // (allProducts / addToCart / inStock). The app boots in EN
-    // (index.ts: APP_LOCALE.setLocation(LOCATION.EN)).
+    // (allProducts / addToCart / inStock). The initial locale is
+    // navigator-derived, so EN is established explicitly first.
     const enState = (session: any) =>
       waitFor(
         session,
@@ -570,9 +602,12 @@ describe('zoostore_test_project e2e (CDP)', () => {
             && !!all && all.textContent.trim() === 'All Products'
             && !!btn && btn.textContent.trim() === 'Add to Cart'
             && !!stock && stock.textContent.trim().startsWith('In Stock: ')
-            && buttons.length === 2
+            && buttons.length === 3
             && buttons.find((b) => b.text === 'EN').active === true
-            && buttons.find((b) => b.text === 'UA').active === false;
+            && buttons.find((b) => b.text === 'UA').active === false
+            && buttons.find((b) => b.text === 'RU').active === false
+            && document.documentElement.lang === 'en'
+            && localStorage.getItem('zoostore-locale') === 'EN';
         })()`
       );
     const uaState = (session: any) =>
@@ -590,9 +625,35 @@ describe('zoostore_test_project e2e (CDP)', () => {
             && !!all && all.textContent.trim() === 'Усі товари'
             && !!btn && btn.textContent.trim() === 'До кошика'
             && !!stock && stock.textContent.trim().startsWith('В наявності: ')
-            && buttons.length === 2
+            && buttons.length === 3
             && buttons.find((b) => b.text === 'EN').active === false
-            && buttons.find((b) => b.text === 'UA').active === true;
+            && buttons.find((b) => b.text === 'UA').active === true
+            && buttons.find((b) => b.text === 'RU').active === false
+            && document.documentElement.lang === 'uk'
+            && localStorage.getItem('zoostore-locale') === 'UA';
+        })()`
+      );
+    const ruState = (session: any) =>
+      waitFor(
+        session,
+        'RU catalog + switcher state',
+        `(() => {
+          const title = document.querySelector('.catalog_title');
+          const all = document.querySelector('.catalog_all');
+          const btn = document.querySelector('app-product_card .card_btn');
+          const stock = document.querySelector('app-product_card .card_stock');
+          const buttons = Array.from(document.querySelectorAll('app-lang_switcher .lang_btn'))
+            .map((el) => ({ text: el.textContent.trim(), active: el.classList.contains('active') }));
+          return !!title && title.textContent.trim() === 'Все товары'
+            && !!all && all.textContent.trim() === 'Все товары'
+            && !!btn && btn.textContent.trim() === 'В корзину'
+            && !!stock && stock.textContent.trim().startsWith('В наличии: ')
+            && buttons.length === 3
+            && buttons.find((b) => b.text === 'EN').active === false
+            && buttons.find((b) => b.text === 'UA').active === false
+            && buttons.find((b) => b.text === 'RU').active === true
+            && document.documentElement.lang === 'ru'
+            && localStorage.getItem('zoostore-locale') === 'RU';
         })()`
       );
 
@@ -605,6 +666,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       screenshotPath,
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
+        await ensureEnglish(session);
         await enState(session);
         let catalog = await getCatalogState(session);
         let lang = await getLangState(session);
@@ -629,6 +691,32 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expectCatalogTabs(catalog.categoryTabs, 'UA');
         expect(lang.find((b) => b.text === 'EN')!.active).to.equal(false);
         expect(lang.find((b) => b.text === 'UA')!.active).to.equal(true);
+        expect(lang.find((b) => b.text === 'RU')!.active).to.equal(false);
+
+        await clickByText(session, 'app-lang_switcher .lang_btn', 'RU', 'lang RU');
+        await ruState(session);
+        catalog = await getCatalogState(session);
+        lang = await getLangState(session);
+        expect(catalog.title).to.equal('Все товары');
+        expect(catalog.allProducts).to.equal('Все товары');
+        expect(catalog.cardButtons[0]).to.equal('В корзину');
+        expect(catalog.stockLabels[0]).to.match(/^В наличии: /);
+        expectCardNames(catalog.cardNames, PRODUCTS.map((product) => pick(product.name, 'RU')));
+        expectCardIds(catalog.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(catalog.categoryTabs, 'RU');
+        expect(lang.find((b) => b.text === 'EN')!.active).to.equal(false);
+        expect(lang.find((b) => b.text === 'UA')!.active).to.equal(false);
+        expect(lang.find((b) => b.text === 'RU')!.active).to.equal(true);
+        expect(
+          await evaluate(session, `(() => document.documentElement.lang)()`, 'document lang (RU)')
+        ).to.equal('ru');
+        expect(
+          await evaluate(
+            session,
+            `(() => localStorage.getItem('zoostore-locale'))()`,
+            'stored locale (RU)'
+          )
+        ).to.equal('RU');
 
         await clickByText(session, 'app-lang_switcher .lang_btn', 'EN', 'lang EN');
         await enState(session);
@@ -641,6 +729,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expectCatalogTabs(catalog.categoryTabs, 'EN');
         expect(lang.find((b) => b.text === 'EN')!.active).to.equal(true);
         expect(lang.find((b) => b.text === 'UA')!.active).to.equal(false);
+        expect(lang.find((b) => b.text === 'RU')!.active).to.equal(false);
       },
     });
     expect(rendered).to.equal(true);
@@ -746,6 +835,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
         const inputSelector = 'app-catalog_page input[type="text"]';
+        await ensureEnglish(session);
         await waitFor(session, 'unfiltered catalog cards', cardsPredicate(expectedAllNames));
         const initialState = await getCatalogState(session);
         expectCardIds(initialState.cardIds, PRODUCTS.map((product) => product.id));
@@ -822,6 +912,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-cart_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
         expect(await getBadgeText(session)).to.equal('');
 
         await clickAddToCartFor(session, product.id);
@@ -909,6 +1000,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-orders_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
         await clickAddToCartFor(session, product.id);
         await waitForBadge(session, '🛒 1');
         await clickBadge(session);
@@ -1004,6 +1096,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
         await clickCardFor(session, product.id);
         await waitForPage(session, 'app-product_detail', 'app-catalog_page');
         await waitFor(
@@ -1054,6 +1147,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-account_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
         await clickByText(session, '.app_nav_item', 'Account', 'header Account');
         await waitForPage(session, 'app-account_page', 'app-catalog_page');
         await waitFor(

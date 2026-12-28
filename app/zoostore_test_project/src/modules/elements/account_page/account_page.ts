@@ -5,6 +5,7 @@ import {IUser} from "../../env/types";
 import {SUB_ROUTE} from "qusi/libs/elements/rootElements/appSubRoute";
 import {E_SUB_ROUTE, SUB_ROUTE_PAGE} from "../../../settings/subRoutesEnums";
 import {LOCALIZATION_SERVICE} from "../../services/localizationService";
+import {ILocalizedText} from "qusi/libs/elements/AppLocalization/types";
 import {accountTxt} from "../../env/Languages";
 
 export class Account_page implements OnInit, OnCreate, OnDestroy {
@@ -40,6 +41,20 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     showRegForm: boolean = false;
     statusMessage: string = "";
 
+    // Last status source, so refreshTexts() can re-render statusMessage in
+    // the new locale with the same payload. statusFormat: "plain" = text only,
+    // "named" = text + ", " + payload + "!", "echo" = text + payload.
+    private statusKey: ILocalizedText | null = null;
+    private statusFormat: "plain" | "named" | "echo" = "plain";
+    private statusPayload: string = "";
+    // True when statusMessage was set from an already-resolved error string
+    // with no tracked key: refreshTexts() clears it instead of showing stale text.
+    private statusUntracked: boolean = false;
+    // Dictionary key of the error about to be emitted via loginError$/regError$
+    // (those observables carry resolved strings, so the key is handed over
+    // separately and consumed synchronously by the subscription's setStatus).
+    private pendingErrorKey: ILocalizedText | null = null;
+
     // Observables for form validation
     loginError$: Observable<string> = new Observable<string>("");
     regError$: Observable<string> = new Observable<string>("");
@@ -65,6 +80,30 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     txtOrdersNav: string = "";
     txtSettingsNav: string = "";
     txtLogoutBtn: string = "";
+
+    private buildStatusMessage(): string {
+        if (!this.statusKey) return "";
+        const text = LOCALIZATION_SERVICE.getText(this.statusKey);
+        if (this.statusFormat === "named") return text + ", " + this.statusPayload + "!";
+        if (this.statusFormat === "echo") return text + this.statusPayload;
+        return text;
+    }
+
+    private setStatus(key: ILocalizedText, format: "plain" | "named" | "echo" = "plain", payload: string = ""): void {
+        this.statusKey = key;
+        this.statusFormat = format;
+        this.statusPayload = payload;
+        this.statusUntracked = false;
+        this.statusMessage = this.buildStatusMessage();
+    }
+
+    private clearStatus(): void {
+        this.statusKey = null;
+        this.statusFormat = "plain";
+        this.statusPayload = "";
+        this.statusUntracked = false;
+        this.statusMessage = "";
+    }
 
     private syncDisplayUser(user: IUser | null): void {
         this.displayUsername = user?.username ?? "";
@@ -94,9 +133,19 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         this.root.collect(
             this.loginError$.subscribe(error => {
                 if (error) {
-                    this.statusMessage = error;
+                    const key = this.pendingErrorKey;
+                    this.pendingErrorKey = null;
+                    if (key) {
+                        this.setStatus(key);
+                    } else {
+                        // No tracked key: show the resolved string, but let
+                        // refreshTexts() clear it on locale change.
+                        this.statusKey = null;
+                        this.statusUntracked = true;
+                        this.statusMessage = error;
+                    }
                     setTimeout(() => {
-                        this.statusMessage = "";
+                        this.clearStatus();
                         this.root.detectChanges();
                     }, 3000);
                 }
@@ -107,9 +156,19 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         this.root.collect(
             this.regError$.subscribe(error => {
                 if (error) {
-                    this.statusMessage = error;
+                    const key = this.pendingErrorKey;
+                    this.pendingErrorKey = null;
+                    if (key) {
+                        this.setStatus(key);
+                    } else {
+                        // No tracked key: show the resolved string, but let
+                        // refreshTexts() clear it on locale change.
+                        this.statusKey = null;
+                        this.statusUntracked = true;
+                        this.statusMessage = error;
+                    }
                     setTimeout(() => {
-                        this.statusMessage = "";
+                        this.clearStatus();
                         this.root.detectChanges();
                     }, 3000);
                 }
@@ -168,6 +227,11 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         if (this.searchQuery) {
             this.searchQuery.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchPlaceholder);
         }
+        if (this.statusKey) {
+            this.statusMessage = this.buildStatusMessage();
+        } else if (this.statusUntracked) {
+            this.clearStatus();
+        }
     }
 
     onDestroy(): void {
@@ -176,17 +240,20 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
 
     // Login form handlers
     onLoginSubmit(): void {
+        this.pendingErrorKey = null;
         this.loginError$.next("");
 
         const username = this.inputValue(this.loginUsername).trim();
         const password = this.inputValue(this.loginPassword);
 
         if (!username) {
+            this.pendingErrorKey = accountTxt.errEmptyUsername;
             this.loginError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyUsername));
             return;
         }
 
         if (!password) {
+            this.pendingErrorKey = accountTxt.errEmptyPassword;
             this.loginError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyPassword));
             return;
         }
@@ -200,15 +267,15 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
             this.syncDisplayUser(user);
             this.showLoginForm = false;
             this.showRegForm = false;
-            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.welcomeMsg) + ", " + user.username + "!";
+            this.setStatus(accountTxt.welcomeMsg, "named", user.username);
             this.clearInput(this.loginUsername);
             this.clearInput(this.loginPassword);
         } else {
-            this.loginError$.next(LOCALIZATION_SERVICE.getText(
-                ACCOUNT_SERVICE.getUsers().some(u => u.username === username)
-                    ? accountTxt.errWrongPassword
-                    : accountTxt.errUserNotFound
-            ));
+            const errorKey = ACCOUNT_SERVICE.getUsers().some(u => u.username === username)
+                ? accountTxt.errWrongPassword
+                : accountTxt.errUserNotFound;
+            this.pendingErrorKey = errorKey;
+            this.loginError$.next(LOCALIZATION_SERVICE.getText(errorKey));
         }
 
         this.root.detectChanges();
@@ -216,6 +283,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
 
     // Registration form handlers
     onRegSubmit(): void {
+        this.pendingErrorKey = null;
         this.regError$.next("");
 
         const email = this.inputValue(this.regEmail).trim();
@@ -223,22 +291,26 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         const confirmPassword = this.inputValue(this.regConfirmPassword);
 
         if (!email) {
+            this.pendingErrorKey = accountTxt.errEmptyEmail;
             this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyEmail));
             return;
         }
 
         if (!password) {
+            this.pendingErrorKey = accountTxt.errEmptyPassword;
             this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyPassword));
             return;
         }
 
         if (password !== confirmPassword) {
+            this.pendingErrorKey = accountTxt.errPasswordMismatch;
             this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errPasswordMismatch));
             return;
         }
 
         // Simple email validation
         if (!email.includes("@")) {
+            this.pendingErrorKey = accountTxt.errInvalidEmail;
             this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errInvalidEmail));
             return;
         }
@@ -261,11 +333,12 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
             this.syncDisplayUser(registered);
             this.showRegForm = false;
             this.showLoginForm = false;
-            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.regSuccess) + ", " + registered.username + "!";
+            this.setStatus(accountTxt.regSuccess, "named", registered.username);
             this.clearInput(this.regEmail);
             this.clearInput(this.regPassword);
             this.clearInput(this.regConfirmPassword);
         } else {
+            this.pendingErrorKey = accountTxt.errDuplicateEmail;
             this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errDuplicateEmail));
         }
 
@@ -276,7 +349,8 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     toggleForms(): void {
         this.showLoginForm = !this.showLoginForm;
         this.showRegForm = !this.showRegForm;
-        this.statusMessage = "";
+        this.pendingErrorKey = null;
+        this.clearStatus();
         this.loginError$.next("");
         this.regError$.next("");
         this.root.detectChanges();
@@ -287,7 +361,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         if (event.key === "Enter") {
             const query = this.inputValue(this.searchQuery);
             console.log("Order search query:", query);
-            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchEcho) + query;
+            this.setStatus(accountTxt.orderSearchEcho, "echo", query);
             this.root.detectChanges();
         }
     }
@@ -307,7 +381,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         // Trigger search on mouseup
         const query = this.inputValue(this.searchQuery).trim();
         if (query) {
-            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchEcho) + query;
+            this.setStatus(accountTxt.orderSearchEcho, "echo", query);
             this.root.detectChanges();
         }
     }
@@ -320,7 +394,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     // Logout handler
     onLogout(): void {
         ACCOUNT_SERVICE.logout();
-        this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.logoutMsg);
+        this.setStatus(accountTxt.logoutMsg);
         this.showLoginForm = true;
         this.showRegForm = false;
         this.root.detectChanges();

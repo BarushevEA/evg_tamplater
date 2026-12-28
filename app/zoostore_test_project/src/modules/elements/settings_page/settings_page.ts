@@ -56,14 +56,14 @@ export class Settings_page implements OnInit, OnCreate, OnDestroy {
 
     setEn(): void {
         LOCALIZATION_SERVICE.setLocale(LOCATION.EN);
-        this.currentLocale = LOCATION.EN;
-        this.root.detectChanges();
     }
 
     setUa(): void {
         LOCALIZATION_SERVICE.setLocale(LOCATION.UA);
-        this.currentLocale = LOCATION.UA;
-        this.root.detectChanges();
+    }
+
+    setRu(): void {
+        LOCALIZATION_SERVICE.setLocale(LOCATION.RU);
     }
 
     onCreate(): void {

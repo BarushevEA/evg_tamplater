@@ -113,6 +113,9 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
         this.txtShowToastBtn = LOCALIZATION_SERVICE.getText(timersTxt.showToastBtn);
         this.txtMeterCalls = LOCALIZATION_SERVICE.getText(timersTxt.meterCalls);
         this.txtMeterTime = LOCALIZATION_SERVICE.getText(timersTxt.meterTime);
+        if (this.toastVisible) {
+            this.toastMessage = LOCALIZATION_SERVICE.getText(timersTxt.toastMessage);
+        }
     }
 
     onDestroy(): void {

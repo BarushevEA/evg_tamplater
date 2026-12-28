@@ -6,11 +6,13 @@ export class Lang_switcher implements OnInit, OnCreate, OnDestroy {
     name: string;
     isEn: boolean;
     isUa: boolean;
+    isRu: boolean;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
         this.isEn = true;
         this.isUa = false;
+        this.isRu = false;
     }
 
     onCreate(): void {
@@ -18,6 +20,7 @@ export class Lang_switcher implements OnInit, OnCreate, OnDestroy {
             LOCALIZATION_SERVICE.onLocaleChange(locale => {
                 this.isEn = locale === LOCATION.EN;
                 this.isUa = locale === LOCATION.UA;
+                this.isRu = locale === LOCATION.RU;
                 this.root.detectChanges();
             })
         );
@@ -26,6 +29,7 @@ export class Lang_switcher implements OnInit, OnCreate, OnDestroy {
     onInit(): void {
         this.isEn = LOCALIZATION_SERVICE.currentLocation === LOCATION.EN;
         this.isUa = LOCALIZATION_SERVICE.currentLocation === LOCATION.UA;
+        this.isRu = LOCALIZATION_SERVICE.currentLocation === LOCATION.RU;
     }
 
     onDestroy(): void {
@@ -37,5 +41,9 @@ export class Lang_switcher implements OnInit, OnCreate, OnDestroy {
 
     setUa(): void {
         LOCALIZATION_SERVICE.setLocale(LOCATION.UA);
+    }
+
+    setRu(): void {
+        LOCALIZATION_SERVICE.setLocale(LOCATION.RU);
     }
 }
