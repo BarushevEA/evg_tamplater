@@ -2,6 +2,7 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "../../../../../../libs/env/types";
 import {ICategory} from "../../env/types";
 import {CATALOG_SERVICE, catalogFilter$} from "../../services/catalogService";
+import {LOCALIZATION_SERVICE} from "../../services/localizationService";
 
 export class Category_tab implements OnInit, OnCreate, OnDestroy {
     name: string;
@@ -26,6 +27,7 @@ export class Category_tab implements OnInit, OnCreate, OnDestroy {
             this.categoryIcon = category.icon || "";
             this.isActive = CATALOG_SERVICE.getSelectedCategory() === category.id;
             this.root.detectChanges();
+            this.root.querySelector('.category_tab')?.setAttribute('data-id', category.id);
         });
 
         this.root.collect(
@@ -34,6 +36,19 @@ export class Category_tab implements OnInit, OnCreate, OnDestroy {
                     this.isActive = CATALOG_SERVICE.getSelectedCategory() === this.category.id;
                     this.root.detectChanges();
                 }
+            })
+        );
+        this.root.collect(
+            LOCALIZATION_SERVICE.onLocaleChange(() => {
+                if (this.category) {
+                    const fresh = CATALOG_SERVICE.getCategories().find(item => item.id === this.category!.id);
+                    if (fresh) {
+                        this.category = fresh;
+                        this.categoryName = fresh.name;
+                        this.categoryIcon = fresh.icon || "";
+                    }
+                }
+                this.root.detectChanges();
             })
         );
     }

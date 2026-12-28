@@ -51,7 +51,11 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
         this.txtAddToCart = LOCALIZATION_SERVICE.getText(catalogTxt.addToCart);
         this.txtInStock = LOCALIZATION_SERVICE.getText(catalogTxt.inStock);
         this.txtOutOfStock = LOCALIZATION_SERVICE.getText(catalogTxt.outOfStock);
-        if (this.product) this.updateStockLabel();
+        if (this.product) {
+            const fresh = CATALOG_SERVICE.getById(this.product.id);
+            if (fresh) this.applyProduct(fresh);
+            else this.updateStockLabel();
+        }
     }
 
     onDestroy(): void {
@@ -83,6 +87,7 @@ export class Product_card implements OnInit, OnCreate, OnDestroy {
         
         this.ratingChannel?.sendMessage(product.rating ?? 0);
         this.root.detectChanges();
+        this.root.querySelector('.card')?.setAttribute('data-id', product.id);
     }
 
     private updateStockLabel(): void {

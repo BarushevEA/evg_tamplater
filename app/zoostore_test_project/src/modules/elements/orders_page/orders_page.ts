@@ -1,5 +1,6 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
-import {IOrder} from "../../env/types";
+import {IOrder, OrderStatus} from "../../env/types";
+import {ILocalizedText} from "qusi/libs/elements/AppLocalization/types";
 import {CATALOG_SERVICE} from "../../services/catalogService";
 import {LOCALIZATION_SERVICE} from "../../services/localizationService";
 import {ORDERS_SERVICE, orders$} from "../../services/ordersService";
@@ -46,6 +47,17 @@ export class Orders_page implements OnInit, OnCreate, OnDestroy {
         this.txtOrdersTitle = LOCALIZATION_SERVICE.getText(accountTxt.ordersTitle);
         this.txtOrdersSubtitle = LOCALIZATION_SERVICE.getText(accountTxt.ordersSubtitle);
         this.txtOrdersEmpty = LOCALIZATION_SERVICE.getText(accountTxt.ordersEmpty);
+        this.updateOrders();
+    }
+
+    private statusText(status: OrderStatus): ILocalizedText {
+        return {
+            new: accountTxt.orderStatusNew,
+            processing: accountTxt.orderStatusProcessing,
+            shipped: accountTxt.orderStatusShipped,
+            delivered: accountTxt.orderStatusDelivered,
+            cancelled: accountTxt.orderStatusCancelled
+        }[status];
     }
 
     onDestroy(): void {
@@ -54,7 +66,7 @@ export class Orders_page implements OnInit, OnCreate, OnDestroy {
     private updateOrders(): void {
         this.isEmpty = this.orders.length === 0;
         this.ordersText = this.orders.map(order => {
-            const header = `${order.id} · ${order.date.slice(0, 10)} · ${order.status} · ${order.total}₽`;
+            const header = `${order.id} · ${order.date.slice(0, 10)} · ${LOCALIZATION_SERVICE.getText(this.statusText(order.status)) || order.status} · ${order.total}₽`;
             const lines = order.items.map(item => {
                 const product = CATALOG_SERVICE.getById(item.productId);
                 const name = product ? product.name : item.productId;

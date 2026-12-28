@@ -19,6 +19,8 @@ export class Catalog_page implements OnInit, OnCreate, OnDestroy {
 
     // Localized text
     txtAllProducts: string = "";
+    txtSearchBtn: string = "";
+    txtClearBtn: string = "";
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -30,6 +32,7 @@ export class Catalog_page implements OnInit, OnCreate, OnDestroy {
     onCreate(): void {
         this.root.collect(
             catalogFilter$.subscribe(() => {
+                this.categories = CATALOG_SERVICE.getCategories();
                 this.visibleProducts = CATALOG_SERVICE.getVisibleProducts();
                 this.updateFilterLabel();
                 this.root.detectChanges();
@@ -49,6 +52,11 @@ export class Catalog_page implements OnInit, OnCreate, OnDestroy {
 
     refreshTexts(): void {
         this.txtAllProducts = LOCALIZATION_SERVICE.getText(catalogTxt.allProducts);
+        this.txtSearchBtn = LOCALIZATION_SERVICE.getText(catalogTxt.searchBtn);
+        this.txtClearBtn = LOCALIZATION_SERVICE.getText(catalogTxt.clearBtn);
+        if (this.searchQuery) {
+            this.searchQuery.placeholder = LOCALIZATION_SERVICE.getText(catalogTxt.searchPlaceholder);
+        }
         this.updateFilterLabel();
     }
 
@@ -129,7 +137,7 @@ export class Catalog_page implements OnInit, OnCreate, OnDestroy {
     }
 
     private getCategoryName(categoryId: string): string {
-        const category = this.categories.find(cat => cat.id === categoryId);
+        const category = CATALOG_SERVICE.getCategories().find(cat => cat.id === categoryId);
         return category ? category.name : categoryId;
     }
 }

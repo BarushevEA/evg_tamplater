@@ -70,7 +70,11 @@ export class Product_detail implements OnInit, OnCreate, OnDestroy {
         this.txtBack = LOCALIZATION_SERVICE.getText(catalogTxt.back);
         this.txtProductNotFound = LOCALIZATION_SERVICE.getText(catalogTxt.productNotFound);
         this.txtCategoryLabel = LOCALIZATION_SERVICE.getText(catalogTxt.categoryLabel);
-        if (this.product) this.updateStockLabel();
+        if (this.product) {
+            const fresh = CATALOG_SERVICE.getSelectedProduct();
+            if (fresh) this.applyProduct(fresh);
+            else this.updateStockLabel();
+        }
     }
 
     addToCart(): void {
@@ -92,6 +96,7 @@ export class Product_detail implements OnInit, OnCreate, OnDestroy {
             this.productCategory = "";
             this.stockLabel = "";
             this.isOutOfStock = false;
+            this.root.querySelector('.product_detail')?.removeAttribute('data-id');
             return;
         }
         this.productName = product.name;
@@ -101,6 +106,7 @@ export class Product_detail implements OnInit, OnCreate, OnDestroy {
         const category = CATALOG_SERVICE.getCategories().find(item => item.id === product.category);
         this.productCategory = category ? category.name : product.category;
         this.updateStockLabel();
+        this.root.querySelector('.product_detail')?.setAttribute('data-id', product.id);
     }
 
     private updateStockLabel(): void {

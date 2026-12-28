@@ -150,6 +150,24 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         this.txtOrdersNav = LOCALIZATION_SERVICE.getText(accountTxt.ordersNav);
         this.txtSettingsNav = LOCALIZATION_SERVICE.getText(accountTxt.settingsNav);
         this.txtLogoutBtn = LOCALIZATION_SERVICE.getText(accountTxt.logoutBtn);
+        if (this.loginUsername) {
+            this.loginUsername.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.usernameLabel);
+        }
+        if (this.loginPassword) {
+            this.loginPassword.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.passwordLabel);
+        }
+        if (this.regEmail) {
+            this.regEmail.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.emailLabel);
+        }
+        if (this.regPassword) {
+            this.regPassword.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.passwordLabel);
+        }
+        if (this.regConfirmPassword) {
+            this.regConfirmPassword.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.confirmPasswordLabel);
+        }
+        if (this.searchQuery) {
+            this.searchQuery.placeholder = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchPlaceholder);
+        }
     }
 
     onDestroy(): void {
@@ -164,12 +182,12 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         const password = this.inputValue(this.loginPassword);
 
         if (!username) {
-            this.loginError$.next("Введите имя пользователя");
+            this.loginError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyUsername));
             return;
         }
 
         if (!password) {
-            this.loginError$.next("Введите пароль");
+            this.loginError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyPassword));
             return;
         }
 
@@ -182,11 +200,15 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
             this.syncDisplayUser(user);
             this.showLoginForm = false;
             this.showRegForm = false;
-            this.statusMessage = "Добро пожаловать, " + user.username + "!";
+            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.welcomeMsg) + ", " + user.username + "!";
             this.clearInput(this.loginUsername);
             this.clearInput(this.loginPassword);
         } else {
-            this.loginError$.next("Неверное имя пользователя или пароль");
+            this.loginError$.next(LOCALIZATION_SERVICE.getText(
+                ACCOUNT_SERVICE.getUsers().some(u => u.username === username)
+                    ? accountTxt.errWrongPassword
+                    : accountTxt.errUserNotFound
+            ));
         }
 
         this.root.detectChanges();
@@ -201,23 +223,23 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         const confirmPassword = this.inputValue(this.regConfirmPassword);
 
         if (!email) {
-            this.regError$.next("Введите email");
+            this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyEmail));
             return;
         }
 
         if (!password) {
-            this.regError$.next("Введите пароль");
+            this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errEmptyPassword));
             return;
         }
 
         if (password !== confirmPassword) {
-            this.regError$.next("Пароли не совпадают");
+            this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errPasswordMismatch));
             return;
         }
 
         // Simple email validation
         if (!email.includes("@")) {
-            this.regError$.next("Некорректный email");
+            this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errInvalidEmail));
             return;
         }
 
@@ -239,12 +261,12 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
             this.syncDisplayUser(registered);
             this.showRegForm = false;
             this.showLoginForm = false;
-            this.statusMessage = "Регистрация успешно завершена! Добро пожаловать, " + registered.username + "!";
+            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.regSuccess) + ", " + registered.username + "!";
             this.clearInput(this.regEmail);
             this.clearInput(this.regPassword);
             this.clearInput(this.regConfirmPassword);
         } else {
-            this.regError$.next("Пользователь с такой почтой уже зарегистрирован");
+            this.regError$.next(LOCALIZATION_SERVICE.getText(accountTxt.errDuplicateEmail));
         }
 
         this.root.detectChanges();
@@ -265,7 +287,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         if (event.key === "Enter") {
             const query = this.inputValue(this.searchQuery);
             console.log("Order search query:", query);
-            this.statusMessage = "Поиск по заказам: " + query;
+            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchEcho) + query;
             this.root.detectChanges();
         }
     }
@@ -285,7 +307,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         // Trigger search on mouseup
         const query = this.inputValue(this.searchQuery).trim();
         if (query) {
-            this.statusMessage = "Поиск по заказам: " + query;
+            this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.orderSearchEcho) + query;
             this.root.detectChanges();
         }
     }
@@ -298,7 +320,7 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     // Logout handler
     onLogout(): void {
         ACCOUNT_SERVICE.logout();
-        this.statusMessage = "Вы вышли из системы";
+        this.statusMessage = LOCALIZATION_SERVICE.getText(accountTxt.logoutMsg);
         this.showLoginForm = true;
         this.showRegForm = false;
         this.root.detectChanges();

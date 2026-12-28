@@ -14,6 +14,7 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
     lineTotal: string;
     txtRemove: string = "";
     private productId?: string;
+    private cartItem?: ICartItem;
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -42,6 +43,7 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
 
     refreshTexts(): void {
         this.txtRemove = LOCALIZATION_SERVICE.getText(cartTxt.remove);
+        if (this.cartItem) this.applyItem(this.cartItem);
     }
 
     onDestroy(): void {
@@ -64,6 +66,7 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
     }
 
     private applyItem(item: ICartItem): void {
+        this.cartItem = item;
         this.productId = item.productId;
         this.quantity = item.quantity;
         
@@ -76,5 +79,6 @@ export class Cart_item implements OnInit, OnCreate, OnDestroy, OnMessage {
         }
         
         this.root.detectChanges();
+        this.root.querySelector('.cart-card')?.setAttribute('data-id', item.productId);
     }
 }

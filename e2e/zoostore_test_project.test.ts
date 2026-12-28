@@ -3,9 +3,16 @@ import { expect } from 'chai';
 import { smokePage } from './cdp';
 import {
   CATEGORIES,
+  ILocalizedSeedText,
   PRODUCTS,
   USERS,
 } from '../app/zoostore_test_project/src/modules/env/mockData';
+
+// Seed name/description are ILocalizedSeedText (EN/UA/RU); the app boots in
+// EN and renders flat localized strings, so every rendered-text expectation
+// must resolve through pick() -- never use .name/.description as a string.
+const pick = (text: ILocalizedSeedText, locale: 'EN' | 'UA' | 'RU'): string =>
+  text[locale] ?? text.EN ?? text.RU ?? '';
 
 describe('zoostore_test_project e2e (CDP)', () => {
   const url =
@@ -136,26 +143,19 @@ describe('zoostore_test_project e2e (CDP)', () => {
   };
 
   // qsi-click lives on the inner .category_tab div, not on the
-  // app-category_tab host — click the inner element, matched by
-  // .category_name text (category names come from mockData CATEGORIES).
+  // app-category_tab host — click it by data-id (category id), not text.
   const clickCategoryTab = async (
     session: any,
-    categoryName: string
+    categoryId: string
   ): Promise<void> => {
     const expression = `(() => {
-      const tab = Array.from(document.querySelectorAll('app-category_tab .category_tab'))
-        .find((node) => {
-          const nameEl = node.querySelector('.category_name');
-          return nameEl && nameEl.textContent && nameEl.textContent.trim() === ${JSON.stringify(
-            categoryName
-          )};
-        });
+      const tab = document.querySelector('app-category_tab .category_tab[data-id=' + ${JSON.stringify(categoryId)} + ']');
       if (!tab) return false;
       tab.click();
       return true;
     })()`;
     if ((await evaluate(session, expression, 'category tab')) !== true) {
-      throw new Error(`Category tab not found: "${categoryName}"`);
+      throw new Error(`Category tab not found (data-id): "${categoryId}"`);
     }
   };
 
@@ -172,6 +172,13 @@ describe('zoostore_test_project e2e (CDP)', () => {
           title: titleEl.textContent.trim(),
           allProducts: allEl ? allEl.textContent.trim() : null,
           cardNames: texts('app-product_card .card_name'),
+          cardIds: Array.from(document.querySelectorAll('app-product_card .card[data-id]'))
+            .map((el) => el.getAttribute('data-id')),
+          categoryTabs: Array.from(document.querySelectorAll('app-category_tab .category_tab[data-id]'))
+            .map((tab) => {
+              const nameEl = tab.querySelector('.category_name');
+              return { id: tab.getAttribute('data-id'), name: nameEl ? nameEl.textContent.trim() : '' };
+            }),
           cardButtons: texts('app-product_card .card_btn'),
           stockLabels: texts('app-product_card .card_stock'),
         };
@@ -240,50 +247,38 @@ describe('zoostore_test_project e2e (CDP)', () => {
     }
   };
 
-  // Clicks the .card_btn ("Add to Cart") of the card showing productName.
-  // addToCart() stopPropagation()s, so this must not open the detail page.
+  // Clicks the .card_btn ("Add to Cart") of the .card[data-id] for
+  // productId. addToCart() stopPropagation()s, so this must not open the
+  // detail page.
   const clickAddToCartFor = async (
     session: any,
-    productName: string
+    productId: string
   ): Promise<void> => {
     const expression = `(() => {
-      const card = Array.from(document.querySelectorAll('app-product_card'))
-        .find((node) => {
-          const nameEl = node.querySelector('.card_name');
-          return nameEl && nameEl.textContent && nameEl.textContent.trim() === ${JSON.stringify(
-            productName
-          )};
-        });
+      const card = document.querySelector('app-product_card .card[data-id=' + ${JSON.stringify(productId)} + ']');
       const btn = card && card.querySelector('.card_btn');
       if (!btn) return false;
       btn.click();
       return true;
     })()`;
     if ((await evaluate(session, expression, 'add to cart')) !== true) {
-      throw new Error(`Add-to-cart button not found for product: "${productName}"`);
+      throw new Error(`Add-to-cart button not found for product (data-id): "${productId}"`);
     }
   };
 
-  // Clicks the .card itself (qsi-click="openProduct"), not the Add button.
+  // Clicks the .card[data-id] itself (qsi-click="openProduct"), not the Add button.
   const clickCardFor = async (
     session: any,
-    productName: string
+    productId: string
   ): Promise<void> => {
     const expression = `(() => {
-      const card = Array.from(document.querySelectorAll('app-product_card'))
-        .find((node) => {
-          const nameEl = node.querySelector('.card_name');
-          return nameEl && nameEl.textContent && nameEl.textContent.trim() === ${JSON.stringify(
-            productName
-          )};
-        });
-      const body = card && card.querySelector('.card');
-      if (!body) return false;
-      body.click();
+      const card = document.querySelector('app-product_card .card[data-id=' + ${JSON.stringify(productId)} + ']');
+      if (!card) return false;
+      card.click();
       return true;
     })()`;
     if ((await evaluate(session, expression, 'product card')) !== true) {
-      throw new Error(`Product card not found: "${productName}"`);
+      throw new Error(`Product card not found (data-id): "${productId}"`);
     }
   };
 
@@ -333,7 +328,9 @@ describe('zoostore_test_project e2e (CDP)', () => {
               const el = item.querySelector(sel);
               return (el && el.textContent) || '';
             };
+            const cardEl = item.querySelector('.cart-card[data-id]');
             return {
+              id: cardEl ? cardEl.getAttribute('data-id') : '',
               name: txt('.cart-card_name'),
               price: txt('.cart-card_price'),
               qty: txt('.cart-card_qty'),
@@ -347,27 +344,30 @@ describe('zoostore_test_project e2e (CDP)', () => {
     );
     if (!state) throw new Error('Cart state unavailable: app-cart_page not found');
     return state as {
-      items: Array<{ name: string; price: string; qty: string; lineTotal: string }>;
+      items: Array<{ id: string; name: string; price: string; qty: string; lineTotal: string }>;
       footerTotal: string | null;
     };
   };
 
-  // Clicks the +/- quantity button of the (single-item) cart. The decrease
-  // button uses U+2212 MINUS SIGN in cart_item.html.
+  // Clicks the +/- quantity button of the cart item with productId (scoped
+  // by .cart-card[data-id]). The decrease button uses U+2212 MINUS SIGN in
+  // cart_item.html.
   const clickCartQty = async (
     session: any,
+    productId: string,
     text: '+' | '−',
     label: string
   ): Promise<void> => {
     const expression = `(() => {
-      const btn = Array.from(document.querySelectorAll('app-cart_item .cart-card_btn'))
+      const card = document.querySelector('app-cart_item .cart-card[data-id=' + ${JSON.stringify(productId)} + ']');
+      const btn = card && Array.from(card.querySelectorAll('.cart-card_btn'))
         .find((node) => node.textContent && node.textContent.trim() === ${JSON.stringify(text)});
       if (!btn) return false;
       btn.click();
       return true;
     })()`;
     if ((await evaluate(session, expression, label)) !== true) {
-      throw new Error(`Cart quantity button not found: ${label} ("${text}")`);
+      throw new Error(`Cart quantity button not found for product (data-id): "${productId}" — ${label} ("${text}")`);
     }
   };
 
@@ -375,6 +375,21 @@ describe('zoostore_test_project e2e (CDP)', () => {
   // PRODUCTS, but the assertion is about which cards are shown).
   const expectCardNames = (actual: string[], expected: string[]) => {
     expect([...actual].sort()).to.deep.equal([...expected].sort());
+  };
+
+  const expectCardIds = (actual: string[], expected: string[]) => {
+    expect([...actual].sort()).to.deep.equal([...expected].sort());
+  };
+
+  const expectCatalogTabs = (
+    actual: Array<{ id: string; name: string }>,
+    locale: 'EN' | 'UA' | 'RU' = 'EN'
+  ) => {
+    expect([...actual].sort((a, b) => a.id.localeCompare(b.id))).to.deep.equal(
+      [...CATEGORIES]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((category) => ({ id: category.id, name: pick(category.name, locale) }))
+    );
   };
 
   it('page renders app-zoostore-test-project with content', async () => {
@@ -446,7 +461,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
   // header nav item, and every step asserts the actual page tag in the
   // DOM — not just smokePage's final rendered===true.
 
-  it('header nav clicks reach ACCOUNT and TIMERS and back to CATALOG', async () => {
+  it('header nav clicks reach Account and Timers and back to Catalog', async () => {
     const screenshotPath = path.join(
       screenshotDir,
       'zoostore_click_header_nav.png'
@@ -457,11 +472,11 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
-        await clickByText(session, '.app_nav_item', 'ACCOUNT', 'header ACCOUNT');
+        await clickByText(session, '.app_nav_item', 'Account', 'header Account');
         await waitForPage(session, 'app-account_page', 'app-catalog_page');
-        await clickByText(session, '.app_nav_item', 'TIMERS', 'header TIMERS');
+        await clickByText(session, '.app_nav_item', 'Timers', 'header Timers');
         await waitForPage(session, 'app-timers_demo', 'app-account_page');
-        await clickByText(session, '.app_nav_item', 'CATALOG', 'header CATALOG');
+        await clickByText(session, '.app_nav_item', 'Catalog', 'header Catalog');
         await waitForPage(session, 'app-catalog_page', 'app-timers_demo');
       },
     });
@@ -484,8 +499,8 @@ describe('zoostore_test_project e2e (CDP)', () => {
     }
     const expectedFilteredNames = PRODUCTS.filter(
       (product) => product.category === category.id
-    ).map((product) => product.name);
-    const expectedAllNames = PRODUCTS.map((product) => product.name);
+    ).map((product) => pick(product.name, 'EN'));
+    const expectedAllNames = PRODUCTS.map((product) => pick(product.name, 'EN'));
     const cardsPredicate = (expectedNames: string[]) =>
       `(() => {
         const names = Array.from(document.querySelectorAll('app-product_card .card_name'))
@@ -508,19 +523,28 @@ describe('zoostore_test_project e2e (CDP)', () => {
         let state = await getCatalogState(session);
         expect(state.cardNames.length).to.equal(expectedAllNames.length);
         expectCardNames(state.cardNames, expectedAllNames);
+        expectCardIds(state.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(state.categoryTabs);
 
-        await clickCategoryTab(session, category.name);
+        await clickCategoryTab(session, category.id);
         await waitFor(session, `filtered catalog cards (${category.id})`, cardsPredicate(expectedFilteredNames));
         state = await getCatalogState(session);
         expect(state.cardNames.length).to.equal(expectedFilteredNames.length);
         expectCardNames(state.cardNames, expectedFilteredNames);
+        expectCardIds(
+          state.cardIds,
+          PRODUCTS.filter((product) => product.category === category.id).map((product) => product.id)
+        );
+        expectCatalogTabs(state.categoryTabs);
 
         // Selecting the same category again toggles the filter off.
-        await clickCategoryTab(session, category.name);
+        await clickCategoryTab(session, category.id);
         await waitFor(session, 'restored catalog cards', cardsPredicate(expectedAllNames));
         state = await getCatalogState(session);
         expect(state.cardNames.length).to.equal(expectedAllNames.length);
         expectCardNames(state.cardNames, expectedAllNames);
+        expectCardIds(state.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(state.categoryTabs);
       },
     });
     expect(rendered).to.equal(true);
@@ -584,6 +608,8 @@ describe('zoostore_test_project e2e (CDP)', () => {
         await enState(session);
         let catalog = await getCatalogState(session);
         let lang = await getLangState(session);
+        expectCardIds(catalog.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(catalog.categoryTabs);
         expect(catalog.title).to.equal('All Products');
         expect(catalog.allProducts).to.equal('All Products');
         expect(catalog.cardButtons[0]).to.equal('Add to Cart');
@@ -598,6 +624,9 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expect(catalog.allProducts).to.equal('Усі товари');
         expect(catalog.cardButtons[0]).to.equal('До кошика');
         expect(catalog.stockLabels[0]).to.match(/^В наявності: /);
+        expectCardNames(catalog.cardNames, PRODUCTS.map((product) => pick(product.name, 'UA')));
+        expectCardIds(catalog.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(catalog.categoryTabs, 'UA');
         expect(lang.find((b) => b.text === 'EN')!.active).to.equal(false);
         expect(lang.find((b) => b.text === 'UA')!.active).to.equal(true);
 
@@ -607,6 +636,9 @@ describe('zoostore_test_project e2e (CDP)', () => {
         lang = await getLangState(session);
         expect(catalog.title).to.equal('All Products');
         expect(catalog.cardButtons[0]).to.equal('Add to Cart');
+        expectCardNames(catalog.cardNames, PRODUCTS.map((product) => pick(product.name, 'EN')));
+        expectCardIds(catalog.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(catalog.categoryTabs, 'EN');
         expect(lang.find((b) => b.text === 'EN')!.active).to.equal(true);
         expect(lang.find((b) => b.text === 'UA')!.active).to.equal(false);
       },
@@ -620,14 +652,14 @@ describe('zoostore_test_project e2e (CDP)', () => {
   // case-insensitive); Clear must restore the full grid and empty the input.
   it('search filters the grid via keyup/Search/Enter and Clear restores all', async () => {
     const matchesQuery = (product: typeof PRODUCTS[number], query: string) =>
-      product.name.toLowerCase().includes(query) ||
-      (product.description ?? '').toLowerCase().includes(query);
+      pick(product.name, 'EN').toLowerCase().includes(query) ||
+      pick(product.description, 'EN').toLowerCase().includes(query);
     const expectedFor = (query: string) =>
       PRODUCTS.filter((product) => matchesQuery(product, query)).map(
-        (product) => product.name
+        (product) => pick(product.name, 'EN')
       );
     const findQuery = (seed: typeof PRODUCTS[number]): string => {
-      for (const token of seed.name.split(/\s+/)) {
+      for (const token of pick(seed.name, 'EN').split(/\s+/)) {
         const query = token.toLowerCase();
         if (query.length < 4) continue;
         const expected = expectedFor(query);
@@ -635,7 +667,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
           return query;
         }
       }
-      throw new Error(`No proper-subset search token for product: ${seed.name}`);
+      throw new Error(`No proper-subset search token for product: ${pick(seed.name, 'EN')}`);
     };
     const query1 = findQuery(PRODUCTS[0]);
     const query2 =
@@ -647,7 +679,59 @@ describe('zoostore_test_project e2e (CDP)', () => {
       ) ?? (() => {
         throw new Error('mockData has no second distinct search query');
       })();
-    const expectedAllNames = PRODUCTS.map((product) => product.name);
+    // UA-token case: the service matches a query against every locale
+    // (matchesQuery checks Object.values(text)), while cards still render
+    // EN names, so this case asserts by product id. The token must give
+    // the same id set under UA-only and all-locale matching, otherwise
+    // an EN/RU hit would make the expectation locale-dependent.
+    const uaMatchesQuery = (product: typeof PRODUCTS[number], query: string) =>
+      pick(product.name, 'UA').toLowerCase().includes(query) ||
+      pick(product.description, 'UA').toLowerCase().includes(query);
+    const anyLocaleMatchesQuery = (product: typeof PRODUCTS[number], query: string) =>
+      (['EN', 'UA', 'RU'] as const).some(
+        (locale) =>
+          pick(product.name, locale).toLowerCase().includes(query) ||
+          pick(product.description, locale).toLowerCase().includes(query)
+      );
+    const uaExpectedIds = (query: string) =>
+      PRODUCTS.filter((product) => uaMatchesQuery(product, query)).map(
+        (product) => product.id
+      );
+    const findUaQuery = (seed: typeof PRODUCTS[number]): string => {
+      const texts = [pick(seed.name, 'UA'), pick(seed.description, 'UA')];
+      for (const text of texts) {
+        for (const token of text.split(/[\s.,;:!?()«»"']+/)) {
+          const query = token.toLowerCase();
+          if (query.length < 4) continue;
+          const expected = uaExpectedIds(query);
+          if (expected.length >= 1 && expected.length < PRODUCTS.length) {
+            const anyLocaleIds = PRODUCTS.filter((product) =>
+              anyLocaleMatchesQuery(product, query)
+            ).map((product) => product.id);
+            if (
+              JSON.stringify([...expected].sort()) ===
+              JSON.stringify([...anyLocaleIds].sort())
+            ) {
+              return query;
+            }
+          }
+        }
+      }
+      throw new Error(`No proper-subset UA search token for product: ${pick(seed.name, 'UA')}`);
+    };
+    const uaQuery = PRODUCTS.map(findUaQuery).find(
+      (query) => query !== query1 && query !== query2
+    ) ?? (() => {
+      throw new Error('mockData has no distinct UA search query');
+    })();
+    const expectedAllNames = PRODUCTS.map((product) => pick(product.name, 'EN'));
+    const cardIdsPredicate = (expectedIds: string[]) =>
+      `(() => {
+        const ids = Array.from(document.querySelectorAll('app-product_card .card[data-id]'))
+          .map((el) => el.getAttribute('data-id'));
+        const expected = ${JSON.stringify(expectedIds)};
+        return ids.length === expected.length && ids.every((id) => expected.includes(id));
+      })()`;
     const cardsPredicate = (expectedNames: string[]) =>
       `(() => {
         const names = Array.from(document.querySelectorAll('app-product_card .card_name'))
@@ -663,6 +747,9 @@ describe('zoostore_test_project e2e (CDP)', () => {
       navigateTo: async (session) => {
         const inputSelector = 'app-catalog_page input[type="text"]';
         await waitFor(session, 'unfiltered catalog cards', cardsPredicate(expectedAllNames));
+        const initialState = await getCatalogState(session);
+        expectCardIds(initialState.cardIds, PRODUCTS.map((product) => product.id));
+        expectCatalogTabs(initialState.categoryTabs);
 
         // Debounced keyup: handler reads event.target.value and pushes
         // after 200ms, so waitFor (5s) covers the debounce.
@@ -695,6 +782,18 @@ describe('zoostore_test_project e2e (CDP)', () => {
         );
         expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query1));
 
+        // UA token (from a UA name/description, app still in EN): the
+        // service matches across locales, so assert the same product id
+        // set the UA text implies, not EN names.
+        await setInputValue(session, inputSelector, uaQuery, 'search input (UA token)');
+        await clickByText(session, '.catalog_search_btn', 'Search', 'search button (UA token)');
+        await waitFor(
+          session,
+          `UA-token search cards (${uaQuery})`,
+          cardIdsPredicate(uaExpectedIds(uaQuery))
+        );
+        expectCardIds((await getCatalogState(session)).cardIds, uaExpectedIds(uaQuery));
+
         await clickByText(session, '.catalog_clear_btn', 'Clear', 'clear search');
         await waitFor(session, 'restored catalog cards after Clear', cardsPredicate(expectedAllNames));
         expectCardNames((await getCatalogState(session)).cardNames, expectedAllNames);
@@ -725,7 +824,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
         await waitForPage(session, 'app-catalog_page');
         expect(await getBadgeText(session)).to.equal('');
 
-        await clickAddToCartFor(session, product.name);
+        await clickAddToCartFor(session, product.id);
         await waitForBadge(session, '🛒 1');
         expect(await getBadgeText(session)).to.equal('🛒 1');
 
@@ -739,21 +838,22 @@ describe('zoostore_test_project e2e (CDP)', () => {
             if (!item) return false;
             const name = item.querySelector('.cart-card_name');
             const qty = item.querySelector('.cart-card_qty');
-            return !!name && name.textContent.trim() === ${JSON.stringify(product.name)}
+            return !!name && name.textContent.trim() === ${JSON.stringify(pick(product.name, 'EN'))}
               && !!qty && qty.textContent.trim() === '1';
           })()`
         );
         let state = await getCartState(session);
         expect(state.items.length).to.equal(1);
         expect(state.items[0]).to.deep.equal({
-          name: product.name,
+          id: product.id,
+          name: pick(product.name, 'EN'),
           price: `${product.price}₽`,
           qty: '1',
           lineTotal: `${product.price}₽`,
         });
         expect(state.footerTotal).to.equal(`${product.price}₽`);
 
-        await clickCartQty(session, '+', 'increase quantity');
+        await clickCartQty(session, product.id, '+', 'increase quantity');
         await waitForBadge(session, '🛒 2');
         await waitFor(
           session,
@@ -772,7 +872,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
         expect(state.items[0].lineTotal).to.equal(`${product.price * 2}₽`);
         expect(state.footerTotal).to.equal(`${product.price * 2}₽`);
 
-        await clickCartQty(session, '−', 'decrease quantity');
+        await clickCartQty(session, product.id, '−', 'decrease quantity');
         await waitForBadge(session, '🛒 1');
         await waitFor(
           session,
@@ -809,7 +909,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-orders_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
-        await clickAddToCartFor(session, product.name);
+        await clickAddToCartFor(session, product.id);
         await waitForBadge(session, '🛒 1');
         await clickBadge(session);
         await waitForPage(session, 'app-cart_page', 'app-catalog_page');
@@ -853,7 +953,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
           )
         ).to.equal(true);
 
-        await clickByText(session, '.app_nav_item', 'ACCOUNT', 'header ACCOUNT');
+        await clickByText(session, '.app_nav_item', 'Account', 'header Account');
         await waitForPage(session, 'app-account_page', 'app-cart_page');
         await setInputValue(session, '#login_username', user.username, 'login username');
         await setInputValue(session, '#login_password', user.password, 'login password');
@@ -875,7 +975,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
           `(() => {
             const list = document.querySelector('.orders_list');
             return !!list && list.textContent.includes(${JSON.stringify(confirmation.orderId)})
-              && list.textContent.includes(${JSON.stringify(product.name)});
+              && list.textContent.includes(${JSON.stringify(pick(product.name, 'EN'))});
           })()`
         );
         const ordersText = await evaluate(
@@ -887,7 +987,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
           'orders list text'
         );
         expect(ordersText).to.include(confirmation.orderId);
-        expect(ordersText).to.include(`${product.name} × 1`);
+        expect(ordersText).to.include(`${pick(product.name, 'EN')} × 1`);
         expect(ordersText).to.include(`${product.price}₽`);
       },
     });
@@ -904,28 +1004,34 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
-        await clickCardFor(session, product.name);
+        await clickCardFor(session, product.id);
         await waitForPage(session, 'app-product_detail', 'app-catalog_page');
         await waitFor(
           session,
           'product detail populated',
           `(() => {
-            const name = document.querySelector('.product_detail_name');
-            return !!name && name.textContent.trim() === ${JSON.stringify(product.name)};
+            const detail = document.querySelector('.product_detail[data-id=' + ${JSON.stringify(product.id)} + ']');
+            const name = detail && detail.querySelector('.product_detail_name');
+            return !!name && name.textContent.trim() === ${JSON.stringify(pick(product.name, 'EN'))};
           })()`
         );
         const detail = await evaluate(
           session,
-          `(() => ({
-            name: document.querySelector('.product_detail_name').textContent.trim(),
-            price: document.querySelector('.product_detail_price').textContent.trim(),
-            desc: document.querySelector('.product_detail_desc').textContent.trim(),
-          }))()`,
+          `(() => {
+            const detailEl = document.querySelector('.product_detail');
+            return {
+              id: detailEl ? detailEl.getAttribute('data-id') : null,
+              name: document.querySelector('.product_detail_name').textContent.trim(),
+              price: document.querySelector('.product_detail_price').textContent.trim(),
+              desc: document.querySelector('.product_detail_desc').textContent.trim(),
+            };
+          })()`,
           'product detail state'
         );
-        expect(detail.name).to.equal(product.name);
+        expect(detail.id).to.equal(product.id);
+        expect(detail.name).to.equal(pick(product.name, 'EN'));
         expect(detail.price).to.equal(`${product.price}₽`);
-        expect(detail.desc).to.equal(product.description);
+        expect(detail.desc).to.equal(pick(product.description, 'EN'));
 
         await clickByText(session, '.product_detail_back', '← Back to catalog', 'product detail back');
         await waitForPage(session, 'app-catalog_page', 'app-product_detail');
@@ -948,7 +1054,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
       renderedSelector: 'app-account_page',
       navigateTo: async (session) => {
         await waitForPage(session, 'app-catalog_page');
-        await clickByText(session, '.app_nav_item', 'ACCOUNT', 'header ACCOUNT');
+        await clickByText(session, '.app_nav_item', 'Account', 'header Account');
         await waitForPage(session, 'app-account_page', 'app-catalog_page');
         await waitFor(
           session,
@@ -964,7 +1070,7 @@ describe('zoostore_test_project e2e (CDP)', () => {
           'wrong-password error shown',
           `(() => {
             const status = document.querySelector('.account_status');
-            return !!status && status.textContent.includes('Неверное имя пользователя или пароль');
+            return !!status && status.textContent.includes('Incorrect password');
           })()`
         );
         expect(await evaluate(session, `(() => !!document.querySelector('#login_username'))()`, 'login form still visible')).to.equal(true);

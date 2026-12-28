@@ -19,3 +19,7 @@ export interface ITimersTxt {
 export interface IBannerTxt {
     [key: string]: ILocalizedText;
 }
+
+export interface INavTxt {
+    [key: string]: ILocalizedText;
+}

@@ -1,13 +1,12 @@
 <div class="catalog">
     <div class="catalog_head">
         <div class="catalog_title">{{filterLabel}}</div>
-        <input type="text" 
-               placeholder="Поиск товаров..." 
+        <input type="text"
                qsi-inject_to="searchQuery"
                qsi-keydown="onSearchKeydown"
                qsi-keyup="onSearchKeyup">
-        <button class="catalog_search_btn" qsi-click="search">Search</button>
-        <button class="catalog_clear_btn" qsi-click="clearSearch">Clear</button>
+        <button class="catalog_search_btn" qsi-click="search">{{txtSearchBtn}}</button>
+        <button class="catalog_clear_btn" qsi-click="clearSearch">{{txtClearBtn}}</button>
     </div>
     <div class="catalog_filters">
         <div class="catalog_all" qsi-click="clearFilter">{{txtAllProducts}}</div>

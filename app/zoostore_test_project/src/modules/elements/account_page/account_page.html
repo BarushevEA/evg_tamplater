@@ -15,14 +15,12 @@
             <label for="login_username">{{txtUsernameLabel}}</label>
             <input type="text" 
                    id="login_username" 
-                   placeholder="Введите имя пользователя"
                    qsi-inject_to="loginUsername">
         </div>
         <div class="form_group">
             <label for="login_password">{{txtPasswordLabel}}</label>
             <input type="password" 
                    id="login_password" 
-                   placeholder="Введите пароль"
                    qsi-inject_to="loginPassword">
         </div>
         <button qsi-click="onLoginSubmit" class="btn_primary">{{txtLoginBtn}}</button>
@@ -39,21 +37,18 @@
             <label for="reg_email">{{txtEmailLabel}}</label>
             <input type="email" 
                    id="reg_email" 
-                   placeholder="Введите email"
                    qsi-inject_to="regEmail">
         </div>
         <div class="form_group">
             <label for="reg_password">{{txtPasswordLabel}}</label>
             <input type="password" 
                    id="reg_password" 
-                   placeholder="Введите пароль"
                    qsi-inject_to="regPassword">
         </div>
         <div class="form_group">
             <label for="reg_confirm_password">{{txtConfirmPasswordLabel}}</label>
             <input type="password" 
                    id="reg_confirm_password" 
-                   placeholder="Повторите пароль"
                    qsi-inject_to="regConfirmPassword">
         </div>
         <button qsi-click="onRegSubmit" class="btn_primary">{{txtRegBtn}}</button>
@@ -76,7 +71,6 @@
         <div class="order_search">
             <h4>{{txtOrderSearchTitle}}</h4>
             <input type="text" 
-                   placeholder="Введите номер заказа или дату..."
                    qsi-inject_to="searchQuery"
                    qsi-keydown="onSearchKeydown"
                    qsi-change="onSearchChange">
