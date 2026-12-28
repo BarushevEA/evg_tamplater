@@ -5,7 +5,7 @@ import {IProduct} from "../../env/types";
 import {CATALOG_SERVICE, selectedProduct$} from "../../services/catalogService";
 import {CART_SERVICE} from "../../services/cartService";
 import {LOCALIZATION_SERVICE} from "../../services/localizationService";
-import {catalogTxt} from "../../env/Languages";
+import {catalogTxt, navTxt} from "../../env/Languages";
 
 export class Product_detail implements OnInit, OnCreate, OnDestroy {
     name: string;
@@ -23,6 +23,7 @@ export class Product_detail implements OnInit, OnCreate, OnDestroy {
     txtBack: string = "";
     txtProductNotFound: string = "";
     txtCategoryLabel: string = "";
+    txtNavCatalog: string = "";
     private product?: IProduct;
 
     constructor(readonly root: RootBehavior) {
@@ -71,6 +72,7 @@ export class Product_detail implements OnInit, OnCreate, OnDestroy {
         this.txtBack = LOCALIZATION_SERVICE.getText(catalogTxt.back);
         this.txtProductNotFound = LOCALIZATION_SERVICE.getText(catalogTxt.productNotFound);
         this.txtCategoryLabel = LOCALIZATION_SERVICE.getText(catalogTxt.categoryLabel);
+        this.txtNavCatalog = LOCALIZATION_SERVICE.getText(navTxt.navCatalog);
         if (this.product) {
             const fresh = CATALOG_SERVICE.getSelectedProduct();
             if (fresh) this.applyProduct(fresh);

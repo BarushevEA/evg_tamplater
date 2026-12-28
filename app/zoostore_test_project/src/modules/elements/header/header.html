@@ -1,9 +1,9 @@
     <div class="app_header">
-        <h1>Zoo Store</h1>
+        <div class="app_header_brand">Zoo Store</div>
         <nav class="app_nav">
-            <div class="app_nav_item" qsi-click="showCatalog">{{txtNavCatalog}}</div>
-            <div class="app_nav_item" qsi-click="showAccount">{{txtNavAccount}}</div>
-            <div class="app_nav_item" qsi-click="showTimers">{{txtNavTimers}}</div>
+            <div class="app_nav_item" qsi-click="showCatalog" qsi-cls="active:isCatalog" data-route-command="CATALOG">{{txtNavCatalog}}</div>
+            <div class="app_nav_item" qsi-click="showAccount" qsi-cls="active:isAccount" data-route-command="ACCOUNT">{{txtNavAccount}}</div>
+            <div class="app_nav_item" qsi-click="showTimers" qsi-cls="active:isTimers" data-route-command="TIMERS">{{txtNavTimers}}</div>
         </nav>
         <div class="app_header_cluster">
             <app-lang_switcher qsi-inject_to="langSwitcher"></app-lang_switcher>

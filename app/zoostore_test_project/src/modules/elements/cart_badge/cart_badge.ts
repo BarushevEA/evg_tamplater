@@ -1,5 +1,5 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
-import {ROUTE} from "qusi/libs/elements/rootElements/appRoute";
+import {ROUTE, ROUTE_COMMAND$} from "qusi/libs/elements/rootElements/appRoute";
 import {ROUTE_COMMAND} from "../../../settings/routes";
 import {CART_SERVICE, cartItems$} from "../../services/cartService";
 
@@ -20,9 +20,28 @@ export class Cart_badge implements OnInit, OnCreate, OnDestroy {
                 this.root.detectChanges();
             })
         );
+        this.root.collect(
+            ROUTE_COMMAND$.subscribe(command => {
+                this.syncActive(command);
+            })
+        );
     }
 
     onInit(): void {
+        this.syncActive(ROUTE_COMMAND$.getValue());
+    }
+
+    private syncActive(command: string): void {
+        this.root.detectChanges();
+        const element = this.root.querySelector(".cart_badge");
+        if (!element) {
+            return;
+        }
+        if (command === ROUTE_COMMAND.CART) {
+            element.setAttribute("aria-current", "page");
+        } else {
+            element.removeAttribute("aria-current");
+        }
     }
 
     onDestroy(): void {

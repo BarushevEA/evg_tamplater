@@ -422,6 +422,174 @@ describe('zoostore_test_project e2e (CDP)', () => {
     );
   };
 
+  // --- Routing active UI (Steps 2-4) helpers ------------------------------
+  // Header exclusivity scoped to .app_nav_item + cart badge only; breadcrumb
+  // <li aria-current> asserted separately, so document-wide counts unused.
+  const getHeaderState = async (session: any) => {
+    const state = await evaluate(
+      session,
+      `(() => {
+        const badge = document.querySelector('app-cart_badge .cart_badge');
+        return {
+          items: Array.from(document.querySelectorAll('.app_nav_item')).map((el) => ({
+            command: el.getAttribute('data-route-command'),
+            text: el.textContent.trim(),
+            active: el.classList.contains('active'),
+            ariaCurrent: el.getAttribute('aria-current'),
+          })),
+          cartBadgeFound: !!badge,
+          cartAriaCurrent: badge ? badge.getAttribute('aria-current') : null,
+        };
+      })()`,
+      'header active state'
+    );
+    if (!state || !Array.isArray(state.items) || state.items.length !== 3) {
+      throw new Error('Header active state unavailable: expected 3 .app_nav_item elements');
+    }
+    return state as {
+      items: Array<{ command: string | null; text: string; active: boolean; ariaCurrent: string | null }>;
+      cartBadgeFound: boolean;
+      cartAriaCurrent: string | null;
+    };
+  };
+
+  // 'CATALOG'|'ACCOUNT'|'TIMERS': that item active + aria-current only.
+  // 'CART': no nav active, aria-current on cart badge only. null (PRODUCT):
+  // no nav active and no aria-current anywhere in the header.
+  const headerPredicate = (expected: string | null) => `(() => {
+    const items = Array.from(document.querySelectorAll('.app_nav_item'));
+    if (items.length !== 3) return false;
+    const active = items.filter((el) => el.classList.contains('active'));
+    const current = items.filter((el) => el.getAttribute('aria-current') === 'page');
+    const badge = document.querySelector('app-cart_badge .cart_badge');
+    const badgeCurrent = !!badge && badge.getAttribute('aria-current') === 'page';
+    const expected = ${JSON.stringify(expected)};
+    if (expected === null) return active.length === 0 && current.length === 0 && !badgeCurrent;
+    if (expected === 'CART') return active.length === 0 && current.length === 0 && badgeCurrent;
+    return active.length === 1 && current.length === 1 && active[0] === current[0]
+      && active[0].getAttribute('data-route-command') === expected && !badgeCurrent;
+  })()`;
+
+  const assertHeaderActive = async (session: any, expected: string | null, label: string): Promise<void> => {
+    await waitFor(session, `header active state (${label})`, headerPredicate(expected));
+    const state = await getHeaderState(session);
+    const navExpected = expected !== null && expected !== 'CART' ? [expected] : [];
+    expect(state.items.filter((item) => item.active).map((item) => item.command)).to.deep.equal(navExpected);
+    expect(state.items.filter((item) => item.ariaCurrent === 'page').map((item) => item.command)).to.deep.equal(navExpected);
+    expect(state.cartBadgeFound).to.equal(true);
+    expect(state.cartAriaCurrent).to.equal(expected === 'CART' ? 'page' : null);
+  };
+
+  const getBreadcrumbState = async (session: any) => {
+    return evaluate(
+      session,
+      `(() => {
+        const nav = document.querySelector('nav.breadcrumb[aria-label="breadcrumb"]');
+        if (!nav) return null;
+        return {
+          items: Array.from(nav.querySelectorAll('li')).map((el) => el.textContent.trim()),
+          currents: Array.from(nav.querySelectorAll('[aria-current="page"]'))
+            .map((el) => el.textContent.trim()),
+        };
+      })()`,
+      'breadcrumb state'
+    );
+  };
+
+  const assertBreadcrumb = async (session: any, expectedCurrent: string, label: string): Promise<void> => {
+    await waitFor(
+      session,
+      `breadcrumb (${label})`,
+      `(() => {
+        const nav = document.querySelector('nav.breadcrumb[aria-label="breadcrumb"]');
+        return !!nav && nav.querySelectorAll('[aria-current="page"]').length === 1;
+      })()`
+    );
+    const state = await getBreadcrumbState(session);
+    if (!state) throw new Error(`Breadcrumb unavailable (${label})`);
+    expect(state.items.length).to.be.greaterThan(0);
+    expect(state.currents).to.deep.equal([expectedCurrent]);
+  };
+
+  const assertNoBreadcrumb = async (session: any, label: string): Promise<void> => {
+    expect(
+      await evaluate(session, `(() => !document.querySelector('nav.breadcrumb[aria-label="breadcrumb"]'))()`, `no breadcrumb (${label})`)
+    ).to.equal(true);
+  };
+
+  const getH1Texts = async (session: any): Promise<string[]> => {
+    return evaluate(
+      session,
+      `(() => Array.from(document.querySelectorAll('h1')).map((el) => el.textContent.trim()))()`,
+      'h1 texts'
+    );
+  };
+
+  const assertSingleH1 = async (session: any, expected: string, label: string): Promise<void> => {
+    await waitFor(
+      session,
+      `single h1 (${label})`,
+      `(() => Array.from(document.querySelectorAll('h1')).some((el) => el.textContent.trim() === ${JSON.stringify(expected)}))()`
+    );
+    expect(await getH1Texts(session)).to.deep.equal([expected]);
+  };
+
+  // Logged-in account nests the sub-page h1 inside account_page's h1
+  // (known duplicate-h1 limitation, Step 4 log) — assert presence only.
+  const assertH1Includes = async (session: any, expected: string, label: string): Promise<void> => {
+    await waitFor(
+      session,
+      `h1 "${expected}" (${label})`,
+      `(() => Array.from(document.querySelectorAll('h1')).some((el) => el.textContent.trim() === ${JSON.stringify(expected)}))()`
+    );
+    expect(await getH1Texts(session)).to.include(expected);
+  };
+
+  // Tab exclusivity scoped to .account-nav buttons, plus breadcrumb current.
+  const assertAccountTab = async (session: any, page: 'Profile' | 'Orders' | 'Settings', label: string): Promise<void> => {
+    await waitFor(
+      session,
+      `account tab ${page} (${label})`,
+      `(() => {
+        const buttons = Array.from(document.querySelectorAll('app-account_page .account-nav button'));
+        if (buttons.length !== 3) return false;
+        const active = buttons.filter((el) => el.classList.contains('active'));
+        const current = buttons.filter((el) => el.getAttribute('aria-current') === 'page');
+        return active.length === 1 && current.length === 1 && active[0] === current[0]
+          && active[0].getAttribute('data-subroute-page') === ${JSON.stringify(page)};
+      })()`
+    );
+    const state = await evaluate(
+      session,
+      `(() => Array.from(document.querySelectorAll('app-account_page .account-nav button')).map((el) => ({
+        page: el.getAttribute('data-subroute-page'),
+        text: el.textContent.trim(),
+        active: el.classList.contains('active'),
+        ariaCurrent: el.getAttribute('aria-current'),
+      })))()`,
+      `account tabs (${label})`
+    );
+    expect(state.filter((item: any) => item.active).map((item: any) => item.page)).to.deep.equal([page]);
+    expect(state.filter((item: any) => item.ariaCurrent === 'page').map((item: any) => item.page)).to.deep.equal([page]);
+    await assertBreadcrumb(session, page, label);
+  };
+
+  const loginAsDemoUser = async (session: any): Promise<void> => {
+    const user = USERS.find((candidate) => candidate.id === 'user1') ?? USERS[1];
+    await waitForPage(session, 'app-account_page');
+    await setInputValue(session, '#login_username', user.username, 'login username (active UI)');
+    await setInputValue(session, '#login_password', user.password, 'login password (active UI)');
+    await clickByText(session, 'app-account_page .btn_primary', 'Log In', 'login submit (active UI)');
+    await waitFor(
+      session,
+      'logged-in account panel (active UI)',
+      `(() => {
+        const panel = document.querySelector('.account_user_panel');
+        return !!panel && panel.textContent.includes(${JSON.stringify(user.username)});
+      })()`
+    );
+  };
+
   it('page renders app-zoostore-test-project with content', async () => {
     const screenshotPath = path.join(screenshotDir, 'zoostore_test_project.png');
     const { rendered } = await smokePage({
@@ -1192,6 +1360,242 @@ describe('zoostore_test_project e2e (CDP)', () => {
               && panel.textContent.includes(${JSON.stringify(user.email)});
           })()`
         );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // --- Routing active UI: 5 main routes via QSI_ROUTE / card click --------
+  // Each test is a separate smokePage so every state gets its own fresh,
+  // distinct screenshot (smokePage captures once, at the end).
+  it('active UI on CATALOG via QSI_ROUTE: Catalog nav only + breadcrumb + single h1', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_catalog.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('CATALOG', 'app-catalog_page')(session);
+        await assertHeaderActive(session, 'CATALOG', 'CATALOG via QSI_ROUTE');
+        await assertBreadcrumb(session, 'All Products', 'CATALOG');
+        await assertSingleH1(session, 'All Products', 'CATALOG');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('active UI on CART via QSI_ROUTE: cart badge only, no nav active + breadcrumb + single h1', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_cart.png'),
+      renderedSelector: 'app-cart_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('CART', 'app-cart_page')(session);
+        await assertHeaderActive(session, 'CART', 'CART via QSI_ROUTE');
+        await assertBreadcrumb(session, 'Shopping Cart', 'CART');
+        await assertSingleH1(session, 'Shopping Cart', 'CART');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('active UI on ACCOUNT (logged out) via QSI_ROUTE: Account nav only, no breadcrumb, single h1', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_account_logged_out.png'),
+      renderedSelector: 'app-account_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('ACCOUNT', 'app-account_page')(session);
+        await assertHeaderActive(session, 'ACCOUNT', 'ACCOUNT via QSI_ROUTE');
+        // Breadcrumb is qsi-if=isLoggedIn (Step 4): absent while logged out.
+        await assertNoBreadcrumb(session, 'ACCOUNT logged out');
+        await assertSingleH1(session, 'Account', 'ACCOUNT logged out');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('active UI on TIMERS via QSI_ROUTE: Timers nav only + breadcrumb + single h1', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_timers.png'),
+      renderedSelector: 'app-timers_demo',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('TIMERS', 'app-timers_demo')(session);
+        await assertHeaderActive(session, 'TIMERS', 'TIMERS via QSI_ROUTE');
+        await assertBreadcrumb(session, 'Timers', 'TIMERS');
+        await assertSingleH1(session, 'Timers', 'TIMERS');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('active UI on PRODUCT via card click: no header active + breadcrumb current is product name', async () => {
+    const product = PRODUCTS[1];
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_product.png'),
+      renderedSelector: 'app-product_detail',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await waitForPage(session, 'app-catalog_page');
+        await clickCardFor(session, product.id);
+        await waitForPage(session, 'app-product_detail', 'app-catalog_page');
+        await assertHeaderActive(session, null, 'PRODUCT');
+        await assertBreadcrumb(session, pick(product.name, 'EN'), 'PRODUCT');
+        const crumb = await getBreadcrumbState(session);
+        expect(crumb!.items).to.deep.equal(['Catalog', pick(product.name, 'EN')]);
+        await assertSingleH1(session, pick(product.name, 'EN'), 'PRODUCT');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+
+  // --- Routing active UI: header nav clicks (one fresh screenshot each) ---
+  it('active UI after clicking header Account', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_click_account.png'),
+      renderedSelector: 'app-account_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await clickByText(session, '.app_nav_item', 'Account', 'header Account (active UI)');
+        await waitForPage(session, 'app-account_page', 'app-catalog_page');
+        await assertHeaderActive(session, 'ACCOUNT', 'Account via click');
+        await assertNoBreadcrumb(session, 'ACCOUNT via click, logged out');
+        await assertSingleH1(session, 'Account', 'ACCOUNT via click');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('active UI after clicking header Timers', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_click_timers.png'),
+      renderedSelector: 'app-timers_demo',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await clickByText(session, '.app_nav_item', 'Timers', 'header Timers (active UI)');
+        await waitForPage(session, 'app-timers_demo', 'app-catalog_page');
+        await assertHeaderActive(session, 'TIMERS', 'Timers via click');
+        await assertBreadcrumb(session, 'Timers', 'TIMERS via click');
+        await assertSingleH1(session, 'Timers', 'TIMERS via click');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('active UI after clicking header Catalog from Timers', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_click_catalog.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await clickByText(session, '.app_nav_item', 'Timers', 'header Timers (active UI)');
+        await waitForPage(session, 'app-timers_demo', 'app-catalog_page');
+        await assertHeaderActive(session, 'TIMERS', 'Timers before Catalog click');
+        await clickByText(session, '.app_nav_item', 'Catalog', 'header Catalog (active UI)');
+        await waitForPage(session, 'app-catalog_page', 'app-timers_demo');
+        await assertHeaderActive(session, 'CATALOG', 'Catalog via click');
+        await assertBreadcrumb(session, 'All Products', 'CATALOG via click');
+        await assertSingleH1(session, 'All Products', 'CATALOG via click');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+
+  // --- Routing active UI: account sub-pages (login + .account-nav clicks) --
+  it('account tab exclusivity: default Profile on first entry + breadcrumb', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_account_profile.png'),
+      renderedSelector: 'app-profile_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('ACCOUNT', 'app-account_page')(session);
+        await loginAsDemoUser(session);
+        await waitForPage(session, 'app-profile_page');
+        await assertAccountTab(session, 'Profile', 'default Profile');
+        await assertH1Includes(session, 'Profile', 'default Profile');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('account tab exclusivity: Orders via .account-nav click + breadcrumb', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_account_orders.png'),
+      renderedSelector: 'app-orders_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('ACCOUNT', 'app-account_page')(session);
+        await loginAsDemoUser(session);
+        await clickByText(session, 'app-account_page .account-nav button', 'Orders', 'orders subpage (active UI)');
+        await waitForPage(session, 'app-orders_page');
+        await assertAccountTab(session, 'Orders', 'Orders via click');
+        await assertH1Includes(session, 'Orders', 'Orders via click');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('account tab exclusivity: Settings via .account-nav click + breadcrumb', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_account_settings.png'),
+      renderedSelector: 'app-settings_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('ACCOUNT', 'app-account_page')(session);
+        await loginAsDemoUser(session);
+        await clickByText(session, 'app-account_page .account-nav button', 'Settings', 'settings subpage (active UI)');
+        await waitForPage(session, 'app-settings_page');
+        await assertAccountTab(session, 'Settings', 'Settings via click');
+        await assertH1Includes(session, 'Settings', 'Settings via click');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('account tab exclusivity: leaving and re-entering Account restores default Profile tab', async () => {
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_active_account_reentry_profile.png'),
+      renderedSelector: 'app-profile_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('ACCOUNT', 'app-account_page')(session);
+        await loginAsDemoUser(session);
+        await clickByText(session, 'app-account_page .account-nav button', 'Orders', 'orders subpage (re-entry setup)');
+        await waitForPage(session, 'app-orders_page');
+        await assertAccountTab(session, 'Orders', 'Orders before leaving');
+        await clickByText(session, '.app_nav_item', 'Timers', 'header Timers (leave Account)');
+        await waitForPage(session, 'app-timers_demo', 'app-account_page');
+        await clickByText(session, '.app_nav_item', 'Account', 'header Account (re-enter)');
+        await waitForPage(session, 'app-account_page', 'app-timers_demo');
+        await waitForPage(session, 'app-profile_page');
+        await assertAccountTab(session, 'Profile', 're-entry default Profile');
+        await assertHeaderActive(session, 'ACCOUNT', 're-entry ACCOUNT');
       },
     });
     expect(rendered).to.equal(true);

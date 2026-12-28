@@ -1,10 +1,11 @@
 <div class="product_detail" data-id="">
     <div class="product_detail_back" qsi-click="goBack">{{txtBack}}</div>
+    <nav class="breadcrumb" aria-label="breadcrumb" qsi-if="hasProduct"><ol><li>{{txtNavCatalog}}</li><li aria-current="page">{{productName}}</li></ol></nav>
     <div class="product_detail_notfound" qsi-if="!hasProduct">{{txtProductNotFound}}</div>
     <div class="product_detail_body" qsi-if="hasProduct">
         <img class="product_detail_img" qsi-src="productImage" qsi-if="productImage">
         <div class="product_detail_info">
-            <div class="product_detail_name">{{productName}}</div>
+            <h1 class="product_detail_name">{{productName}}</h1>
             <div class="product_detail_category"><span class="product_detail_category_label">{{txtCategoryLabel}}</span>{{productCategory}}</div>
             <div class="product_detail_desc">{{productDescription}}</div>
             <div class="product_detail_price">{{productPrice}}</div>

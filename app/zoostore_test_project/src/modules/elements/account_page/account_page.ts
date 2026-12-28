@@ -2,7 +2,8 @@ import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
 import {Observable} from "evg_observable";
 import {ACCOUNT_SERVICE, currentUser$} from "../../services/accountService";
 import {IUser} from "../../env/types";
-import {SUB_ROUTE} from "qusi/libs/elements/rootElements/appSubRoute";
+import {SUB_ROUTE, SUB_ROUTE_COMMAND$} from "qusi/libs/elements/rootElements/appSubRoute";
+import {AppWindow} from "qusi/libs/env/browserVariables";
 import {E_SUB_ROUTE, SUB_ROUTE_PAGE} from "../../../settings/subRoutesEnums";
 import {LOCALIZATION_SERVICE} from "../../services/localizationService";
 import {ILocalizedText} from "qusi/libs/elements/AppLocalization/types";
@@ -37,6 +38,9 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
     displayEmail: string = "";
     displayRole: string = "";
     isLoggedIn!: boolean;
+    isProfileTab: boolean = false;
+    isOrdersTab: boolean = false;
+    isSettingsTab: boolean = false;
     showLoginForm: boolean = true;
     showRegForm: boolean = false;
     statusMessage: string = "";
@@ -126,6 +130,9 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
                 this.isLoggedIn = user !== null;
                 this.syncDisplayUser(user);
                 this.root.detectChanges();
+                if (this.isLoggedIn) {
+                    this.applyActiveAria();
+                }
             })
         );
 
@@ -181,11 +188,58 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
                 this.root.detectChanges();
             })
         );
+
+        // SUB_ROUTE_COMMAND$ emits only from SHOW_PAGE, never for the initial
+        // page (set directly by the subroute element) — see seed in onInit.
+        this.root.collect(
+            SUB_ROUTE_COMMAND$.subscribe(command => {
+                if (!command || command.name !== E_SUB_ROUTE.ACCOUNT_PAGES) return;
+                this.syncActive(command.page);
+            })
+        );
     }
 
     onInit(): void {
         this.refreshTexts();
         console.log("Account_page initialized, current user:", this.currentUser);
+        this.syncActive(this.seedPageFromPath());
+    }
+
+    // Mirror of QSI_APP_ROOT_SubRoute's initial-page rule: segment after
+    // account_pages in the pathname if it is a registered page, else the
+    // registered default. getValue() is stale from a previous visit — not used.
+    private seedPageFromPath(): string {
+        const segments = AppWindow.location.pathname.split('/').filter(segment => segment.length > 0);
+        const index = segments.indexOf(E_SUB_ROUTE.ACCOUNT_PAGES);
+        const pageName = index === -1 ? undefined : segments[index + 1];
+        return pageName && (Object.values(SUB_ROUTE_PAGE) as string[]).includes(pageName)
+            ? pageName
+            : SUB_ROUTE_PAGE.Profile;
+    }
+
+    syncActive(page: string): void {
+        this.isProfileTab = page === SUB_ROUTE_PAGE.Profile;
+        this.isOrdersTab = page === SUB_ROUTE_PAGE.Orders;
+        this.isSettingsTab = page === SUB_ROUTE_PAGE.Settings;
+        this.root.detectChanges();
+        this.applyActiveAria();
+    }
+
+    // aria-current is imperative (no binding): the onInit seed runs before
+    // login on first entry, when .account-nav is not yet in the DOM
+    // (qsi-if=isLoggedIn), so re-apply it once the panel is rendered.
+    private applyActiveAria(): void {
+        const activePage = this.isProfileTab ? SUB_ROUTE_PAGE.Profile
+            : this.isOrdersTab ? SUB_ROUTE_PAGE.Orders
+            : this.isSettingsTab ? SUB_ROUTE_PAGE.Settings
+            : null;
+        this.root.querySelectorAll(".account-nav button").forEach(element => {
+            if (activePage !== null && element.getAttribute("data-subroute-page") === activePage) {
+                element.setAttribute("aria-current", "page");
+            } else {
+                element.removeAttribute("aria-current");
+            }
+        });
     }
 
     refreshTexts(): void {
@@ -279,6 +333,10 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         }
 
         this.root.detectChanges();
+        if (this.isLoggedIn) {
+            // Panel/subroute just mounted; the onInit seed found no buttons.
+            this.syncActive(this.seedPageFromPath());
+        }
     }
 
     // Registration form handlers
@@ -343,6 +401,10 @@ export class Account_page implements OnInit, OnCreate, OnDestroy {
         }
 
         this.root.detectChanges();
+        if (this.isLoggedIn) {
+            // Panel/subroute just mounted; the onInit seed found no buttons.
+            this.syncActive(this.seedPageFromPath());
+        }
     }
 
     // Toggle between login and registration forms

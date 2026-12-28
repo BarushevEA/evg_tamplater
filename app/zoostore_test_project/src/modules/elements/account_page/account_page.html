@@ -1,6 +1,7 @@
 <div class="account_page">
+    <nav class="breadcrumb" aria-label="breadcrumb" qsi-if="isLoggedIn"><ol><li>{{txtPageTitle}}</li><li qsi-if="isProfileTab" aria-current="page">{{txtProfileNav}}</li><li qsi-if="isOrdersTab" aria-current="page">{{txtOrdersNav}}</li><li qsi-if="isSettingsTab" aria-current="page">{{txtSettingsNav}}</li></ol></nav>
     <div class="account_header">
-        <h2>{{txtPageTitle}}</h2>
+        <h1>{{txtPageTitle}}</h1>
     </div>
 
     <!-- Status message -->
@@ -82,9 +83,9 @@
 
         <!-- Subroute navigation -->
         <nav class="account-nav">
-            <button qsi-click="showProfile">{{txtProfileNav}}</button>
-            <button qsi-click="showOrders">{{txtOrdersNav}}</button>
-            <button qsi-click="showSettings">{{txtSettingsNav}}</button>
+            <button qsi-click="showProfile" qsi-cls="active:isProfileTab" data-subroute-page="Profile">{{txtProfileNav}}</button>
+            <button qsi-click="showOrders" qsi-cls="active:isOrdersTab" data-subroute-page="Orders">{{txtOrdersNav}}</button>
+            <button qsi-click="showSettings" qsi-cls="active:isSettingsTab" data-subroute-page="Settings">{{txtSettingsNav}}</button>
         </nav>
         
         <!-- Subroute container -->

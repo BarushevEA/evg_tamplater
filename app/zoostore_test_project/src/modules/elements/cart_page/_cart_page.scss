@@ -6,10 +6,25 @@
     max-width: 800px;
     margin: 0 auto;
 
+    .breadcrumb {
+        margin-bottom: 12px;
+    }
+
+    .breadcrumb ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
     &_title {
         font-size: 24px;
         font-weight: bold;
-        margin-bottom: 20px;
+        margin: 0 0 20px;
     }
 
     &_empty {

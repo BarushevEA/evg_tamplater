@@ -8,6 +8,21 @@
     color: var(--text);
 }
 
+.catalog .breadcrumb {
+    margin-bottom: 12px;
+}
+
+.catalog .breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
 .catalog_head {
     display: flex;
     align-items: center;

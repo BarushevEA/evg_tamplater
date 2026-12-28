@@ -17,6 +17,21 @@
         color: var(--text);
     }
 
+    .breadcrumb {
+        margin-bottom: 16px;
+    }
+
+    .breadcrumb ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
     .product_detail_notfound {
         padding: 20px 0;
         color: var(--text-muted);
@@ -47,6 +62,7 @@
         font-size: 24px;
         font-weight: 600;
         color: var(--text);
+        margin: 0;
     }
 
     .product_detail_category {
