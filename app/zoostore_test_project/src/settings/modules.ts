@@ -14,6 +14,7 @@ import {Lang_switcher} from "../modules/elements/lang_switcher/lang_switcher";
 import {Timers_demo} from "../modules/elements/timers_demo/timers_demo";
 import {getOption, REG_OPTIONS} from "qusi/libs/elements/registrator/registrator";
 import {AppRoot} from "../modules/elements/appRoot";
+import {Header} from "../modules/elements/header/header";
 import {APP_TAG_NAME} from "qusi/libs/elements/rootElements/managers/APP_TAG_NAME";
 import {START_ROUTES_REGISTRATION} from "./routes";
 import {START_SUB_ROUTES_REGISTRATION} from "./subRoutes";
@@ -21,6 +22,7 @@ import {START_SUB_ROUTES_REGISTRATION} from "./subRoutes";
 export const MODULES: REG_OPTIONS = [
     ...CSM_CSM_RATING,
     getOption(AppRoot, APP_TAG_NAME, "APP_EXAMPLE_____ROOT"),
+    getOption(Header, "app-header", "APP_EXAMPLE_____MARKER_HEADER"),
     getOption(Catalog_page, "app-catalog_page", "APP_EXAMPLE_____MARKER_CATALOG_PAGE"),
     getOption(Product_card, "app-product_card", "APP_EXAMPLE_____MARKER_PRODUCT_CARD"),
     getOption(Product_detail, "app-product_detail", "APP_EXAMPLE_____MARKER_PRODUCT_DETAIL"),
