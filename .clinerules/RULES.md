@@ -70,6 +70,10 @@ bookkeeping) may skip the investigation epic; when in doubt, investigate.
 
 ## 3. Executing tasks
 
+**First, read the operator reference tables when working with templates or observables:**
+- `docs/OPERATORS.md` — template operators (`qsi-*`, etc.; details in `docs/operators/`)
+- `docs/OBSERVABLE_OPERATORS.md` — `evg_observable` API and operators (details in `docs/observable/`)
+
 When the user asks to execute a task, always use the `task-planner` skill to
 understand where the tasks live and how they must be tracked: read
 `tmp/active_tasks.md`, pick up the task's current `plan_v{N}.md`, resume from
