@@ -1,4 +1,4 @@
-# `.subscribe()`
+# `.subscribe(listener)`
 
 The terminal method of a pipe chain: subscribes a listener to the observable. Returns a `subscriber`.
 

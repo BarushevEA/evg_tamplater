@@ -1,4 +1,4 @@
-# `.distinctUntilChanged()`
+# `.distinctUntilChanged(comparator?)`
 
 Suppresses consecutive duplicate values. The first value always passes. Returns a `pipe object`.
 
