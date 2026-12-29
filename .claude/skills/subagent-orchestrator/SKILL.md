@@ -11,6 +11,9 @@ user-invocable: true
 
 # Subagent Orchestrator
 
+**First, read `docs/SUBAGENTS.md` before orchestrating subagents** (this skill
+still takes priority wherever rules conflict; see Priority below).
+
 Orchestrate multi-step tasks by delegating to subagents with planning, execution,
 and audit. The main flow collects context, a planner subagent creates the execution
 plan, executor subagents run each step, and task-reviewer audits the result.
