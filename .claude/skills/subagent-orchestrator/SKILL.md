@@ -24,10 +24,10 @@ Invoke when the user wants to:
 - Handle tasks that are too large for a single subagent invocation
 
 **Priority:** This skill has the HIGHEST priority: when invoked, it OVERRIDES
-any conflicting rule in SUBAGENTS.md. In particular, the inline `cline -y`
+any conflicting rule in docs/SUBAGENTS.md. In particular, the inline `cline -y`
 invocation pattern in "How to Execute a Subagent via Terminal" is replaced by
 "Task passing via file" (the nohup + poll mechanics and the one-at-a-time rule
-still apply). SUBAGENTS.md is NOT edited to match this skill — it remains the
+still apply). docs/SUBAGENTS.md is NOT edited to match this skill — it remains the
 fallback for working directly without the skill. Non-conflicting rules
 (Task Granularity, Prompt Structure, Mandatory Workflow) still apply.
 
@@ -164,7 +164,7 @@ diff-stat + verification results with exit codes + any deviations) to
 
 ## Task passing via file (MANDATORY)
 
-This section overrides the inline invocation pattern shown in SUBAGENTS.md
+This section overrides the inline invocation pattern shown in docs/SUBAGENTS.md
 "How to Execute a Subagent via Terminal" (see Priority above).
 
 The main flow NEVER passes subagent instructions inline in the `cline -y`

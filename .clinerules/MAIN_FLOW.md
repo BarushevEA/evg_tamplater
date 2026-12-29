@@ -10,10 +10,12 @@ bound by their own rule — never spawn nested subagents (anti-recursion).
 
 0. Always use the `subagent-orchestrator` skill to solve tasks; never perform
    codebase searches or investigations yourself — ALWAYS delegate all discovery
-   and lookup tasks to a subagent.
+   and lookup tasks to a subagent. Reference rules for working directly without
+   the skill live in `docs/SUBAGENTS.md` (main flow only — subagents ignore it).
 
 1. **read** — only these files: `plan_v{N}.md`, `log.md`, `epic.md`, `active_tasks.md`,
-   `/tmp/subagent_result.md`, `tmp/last_active_plan.md` (read ONLY on session recovery after an interruption, never routinely)
+   `docs/SUBAGENTS.md` (main flow only, when needed), `/tmp/subagent_result.md`,
+   `tmp/last_active_plan.md` (read ONLY on session recovery after an interruption, never routinely)
 2. **edit** — only these files: `log.md`, `active_tasks.md`, `epic.md`,
    `/tmp/subagent_task.md`, `tmp/last_active_plan.md` (write/update after the plan is verified and after each successful step; delete on verified completion - best effort) (and epic bookkeeping files)
 3. **run_commands** — only: launching a subagent via `nohup cline -y ...` and
