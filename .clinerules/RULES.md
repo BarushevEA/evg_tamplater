@@ -19,6 +19,16 @@ planned → in-progress (task-planner: resume from plan_v{N}.md + log.md)
 
 A task is NOT finished until the audit verdict is APPROVED.
 
+### 1.1 Operator reference tables (SUBAGENTS ONLY — MANDATORY)
+
+**This rule applies ONLY to subagents** (sessions whose prompt starts with
+`[SUBAGENT]`). The main flow orchestrator skips this step.
+
+Before starting any task, investigation, implementation, or audit, you MUST
+read both operator reference tables:
+- `docs/OPERATORS.md` — template operators (`qsi-*`, etc.; details in `docs/operators/`)
+- `docs/OBSERVABLE_OPERATORS.md` — `evg_observable` API and operators (details in `docs/observable/`)
+
 ## 2. Creating tasks
 
 When the user asks to create a task (or to break down findings/features into
@@ -69,10 +79,6 @@ Exception — a trivial, fully-specified change (single-file edit or pure
 bookkeeping) may skip the investigation epic; when in doubt, investigate.
 
 ## 3. Executing tasks
-
-**First, read the operator reference tables when working with templates or observables:**
-- `docs/OPERATORS.md` — template operators (`qsi-*`, etc.; details in `docs/operators/`)
-- `docs/OBSERVABLE_OPERATORS.md` — `evg_observable` API and operators (details in `docs/observable/`)
 
 When the user asks to execute a task, always use the `task-planner` skill to
 understand where the tasks live and how they must be tracked: read
