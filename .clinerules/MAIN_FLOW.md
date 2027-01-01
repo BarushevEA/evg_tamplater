@@ -33,6 +33,7 @@ The rule is applied mechanically, without judging the situation.
 
 ## After receiving a subagent result
 
+- After every poll, write a short mini-report stating the current stage of the work — the user needs this for timely course correction.
 - Do NOT verify the subagent's claims by reading source files or grep/cat.
 - Doubt about the result → delegate a separate verification session.
 - Confidence in the report is not a reason to read files.
