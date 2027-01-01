@@ -1,0 +1,58 @@
+@use "../../css/mixins";
+
+@mixin search_page() {
+.search_page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+    color: var(--text);
+}
+
+.search_page .breadcrumb {
+    margin-bottom: 12px;
+}
+
+.search_page .breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.search_page_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.search_page_title {
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--text);
+}
+
+.search_page_query {
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.search_page_empty {
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.search_page_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+}

@@ -2,12 +2,6 @@
     <nav class="breadcrumb" aria-label="breadcrumb"><ol><li aria-current="page">{{txtAllProducts}}</li></ol></nav>
     <div class="catalog_head">
         <h1 class="catalog_title">{{filterLabel}}</h1>
-        <input type="text"
-               qsi-inject_to="searchQuery"
-               qsi-keydown="onSearchKeydown"
-               qsi-keyup="onSearchKeyup">
-        <button class="catalog_search_btn" qsi-click="search">{{txtSearchBtn}}</button>
-        <button class="catalog_clear_btn" qsi-click="clearSearch">{{txtClearBtn}}</button>
     </div>
     <div class="catalog_filters">
         <div class="catalog_all" qsi-click="clearFilter">{{txtAllProducts}}</div>

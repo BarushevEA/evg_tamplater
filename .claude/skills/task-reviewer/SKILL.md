@@ -130,134 +130,72 @@ Compare against the base branch determined in Step 4:
 ## Review Output
 
 Partitioned audit (per `subagent-orchestrator` Audit): a per-part auditor is
-read-only and writes ONLY its partial report to
+read-only and writes ONLY its part report, in the skeleton below, to
 `tmp/epics/{epic-name}/tasks/{task-slug}/task_review/parts/part_{N}.md`
-(create `parts/`); it does NOT write `review_V{N}.md` directly. After all
-parts complete, one synthesis subagent (read-only on sources, writes only
-the verdict file) merges the partial reports into the single final review
-file at
-`tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`,
-with APPROVED only if every part has zero critical AND zero major findings
-(minor findings are OK); any missing/failed part → no APPROVED, re-run
-only that part.
-
-Determine the version number by checking if the `task_review/` directory already exists
-and contains previous review files. If `review_V1.md` exists, create `review_V2.md`, etc.
-If the directory doesn't exist, create it and start with `review_V1.md`.
-
-Standalone / non-partitioned invocation: if invoked directly without a
-partitioned audit (no parts, no synthesis), preserve the existing behaviour:
-the single auditor writes `review_V{N}.md` directly using the versioning
-rule above. When a partitioned audit is in play, a direct write of
-`review_V{N}.md` by a per-part auditor is not allowed.
+(create `parts/`). There is no merged verdict file: the per-part files are
+the source of truth. The main flow aggregates part verdicts only — the
+overall verdict is `APPROVED` iff every expected part exists and is
+`APPROVED` (counts consistent); any `REJECTED`, missing, failed, or
+contradictory part makes the overall verdict `REJECTED`, and only that
+part is re-run. `APPROVED` iff `critical = 0` and `medium = 0`; minors
+are non-blocking.
 
 ### Review File Format
 
+One file per part, in this fixed skeleton. Header fields always in the
+order part → verdict → critical → medium → minors; detail sections, when
+present, in the order Critical → Medium → Minors. No reordering, no
+omitted header fields, no extra header fields. A detail section exists
+iff its count is > 0. An `APPROVED` report is brief: header params plus
+the `Minors` section only (if `minors > 0`). Full detail is produced only
+for critical/medium findings.
+
 ```markdown
-# Code Review: {Task Name}
+# Part {N}: {part title}
 
-**Reviewer:** {agent} (automated)
-**Date:** {YYYY-MM-DD}
-**Plan version reviewed:** v{N}
-**Branch:** {current branch}
-**Compared against:** {base_branch} (first found: dev > stage > main > master)
+Verdict: APPROVED | REJECTED
+Critical: {n}
+Medium: {n}
+Minors: {n}
 
----
+## Critical (only if Critical > 0)
 
-## Verdict: {APPROVED / REJECTED}
-
-{One sentence summary of the decision}
-
----
-
-## Review Summary
-
-| Category | Status | Issues |
-|----------|--------|--------|
-| Correctness | {OK / ISSUES} | {count} |
-| Type Safety | {OK / ISSUES} | {count} |
-| Test Coverage | {OK / ISSUES} | {count} |
-| Naming & Style | {OK / ISSUES} | {count} |
-| Resource Cleanup | {OK / ISSUES} | {count} |
-| Regression Risk | {LOW / MEDIUM / HIGH} | {notes} |
-| Documentation | {OK / ISSUES} | {count} |
-
-**Total issues:** {N} ({critical} critical, {major} major, {minor} minor)
-
----
-
-## Critical Issues (block merge)
-
-### Issue #{N}: {Title}
+### Finding #{N}: {Title}
 - **File:** `{path}`
 - **Line:** ~{N}
-- **Severity:** Critical
 - **Description:** {What's wrong}
 - **Expected:** {What should be}
-- **Impact:** {What could go wrong}
 
----
+## Medium (only if Medium > 0)
 
-## Major Issues (should fix before merge)
-
-### Issue #{N}: {Title}
+### Finding #{N}: {Title}
 - **File:** `{path}`
 - **Line:** ~{N}
-- **Severity:** Major
 - **Description:** {What's wrong}
 - **Suggestion:** {How to fix}
 
----
+## Minors (only if Minors > 0)
 
-## Minor Issues (nice to fix)
-
-### Issue #{N}: {Title}
+### Finding #{N}: {Title}
 - **File:** `{path}`
 - **Line:** ~{N}
-- **Severity:** Minor
 - **Description:** {What's wrong}
-
----
-
-## Test Coverage Analysis
-
-| Acceptance Criterion | Tested? | Test Location |
-|---------------------|---------|---------------|
-| {criterion from plan} | {Yes/No/Partial} | {file:test_name} |
-
----
-
-## Regression Analysis
-
-| Changed File | Risk Level | Notes |
-|-------------|------------|-------|
-| {file} | {Low/Medium/High} | {why} |
-
-**All existing tests pass:** {Yes / No (list failures)}
-
----
-
-## Test Run Output
-
-```
-{exact test run output: N passing, N failing, execution time; tsc exit code}
-```
-
----
-
-## Positive Observations
-
-- {Things done well — acknowledge good work}
 ```
 
 ## Decision Rules
 
-- **APPROVED**: Zero critical issues AND zero major issues. Minor issues are acceptable.
-- **REJECTED**: Any critical or major issue means rejection. Be strict here — the goal is to
+- **APPROVED**: `critical = 0` AND `medium = 0`. Minors are non-blocking and are acceptable.
+- **REJECTED**: Any critical or medium issue means rejection. Be strict here — the goal is to
   catch problems before they reach production. It's better to reject and let the implementer
   fix issues than to let bugs slip through.
+- **Contradiction → REJECTED**: A verdict/count/detail contradiction counts as `REJECTED`,
+  never as `APPROVED` — e.g. `APPROVED` with `critical > 0` or `medium > 0`, `REJECTED`
+  with both counts 0, a detail section present for `n = 0` or absent for `n > 0`,
+  non-numeric/negative counts, or a missing/failed part. The main flow aggregates the
+  verdict as `REJECTED` and re-runs only that part; it must not repair a contradictory
+  report by re-reading its findings.
 
-A "critical" issue is a bug, data loss risk, or broken contract. A "major" issue is missing
+A "critical" issue is a bug, data loss risk, or broken contract. A "medium" issue is missing
 test coverage for important behavior, a performance problem, or a pattern that will cause
 maintenance headaches. A "minor" issue is style, naming, or documentation.
 

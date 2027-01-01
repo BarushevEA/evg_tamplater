@@ -1,4 +1,5 @@
 import * as path from 'path';
+import * as fs from 'fs';
 import { expect } from 'chai';
 import { smokePage } from './cdp';
 import {
@@ -8,6 +9,33 @@ import {
   USERS,
 } from '../app/zoostore_test_project/src/modules/env/mockData';
 
+// catalogTxt cannot be imported statically: the Languages sources import
+// "qusi/libs/elements/AppLocalization/*", and the app-local qusi package's
+// exports map rejects extensionless subpaths under ts-node (MODULE_NOT_FOUND
+// on location). Redirect those specifiers to the repo libs sources — the
+// same files webpack resolves at build time — before requiring the module.
+// require('module') (not `import * as Module`) because Node 24 exposes the
+// CJS module namespace as getter-only.
+const resolveQusiLib = (request: string): string | null => {
+  if (!request.startsWith('qusi/libs/')) return null;
+  // request.slice('qusi/'.length) keeps the "libs/..." prefix, so join it
+  // against the repo root (e2e/..), not against libs/ again.
+  const candidate = path.join(
+    __dirname,
+    '..',
+    `${request.slice('qusi/'.length)}.ts`
+  );
+  return fs.existsSync(candidate) ? candidate : null;
+};
+const nodeModule: any = require('module');
+const originalResolveFilename = nodeModule._resolveFilename;
+nodeModule._resolveFilename = function (request: string, ...rest: any[]) {
+  const redirected = resolveQusiLib(request);
+  if (redirected) return redirected;
+  return originalResolveFilename.apply(this, [request, ...rest]);
+};
+const { catalogTxt } = require('../app/zoostore_test_project/src/modules/env/Languages');
+
 // Seed name/description are ILocalizedSeedText (EN/UA/RU). The initial
 // locale is navigator-derived when localStorage is empty (fresh CDP
 // profile: uk-UA -> UA), so EN-assuming tests must call ensureEnglish()
@@ -15,6 +43,14 @@ import {
 // never use .name/.description as a string.
 const pick = (text: ILocalizedSeedText, locale: 'EN' | 'UA' | 'RU'): string =>
   text[locale] ?? text.EN ?? text.RU ?? '';
+
+// catalogTxt entries are ILocalizedText (optional EN/HE/UA/RU keys), so they
+// are not assignable to ILocalizedSeedText; resolve with the same fallback
+// chain through a loose record type instead of hardcoding any string.
+const pickCatalogTxt = (
+  text: Record<string, string | undefined>,
+  locale: 'EN' | 'UA' | 'RU'
+): string => text[locale] ?? text.EN ?? text.RU ?? '';
 
 describe('zoostore_test_project e2e (CDP)', () => {
   const url =
@@ -904,17 +940,26 @@ describe('zoostore_test_project e2e (CDP)', () => {
     expect(consoleErrors).to.deep.equal([]);
   });
 
-  // (a) Search: keyup debounce (200ms), Search button and Enter must all
-  // filter via catalogService.getVisibleProducts() (name OR description,
-  // case-insensitive); Clear must restore the full grid and empty the input.
-  it('search filters the grid via keyup/Search/Enter and Clear restores all', async () => {
-    const matchesQuery = (product: typeof PRODUCTS[number], query: string) =>
-      pick(product.name, 'EN').toLowerCase().includes(query) ||
-      pick(product.description, 'EN').toLowerCase().includes(query);
-    const expectedFor = (query: string) =>
-      PRODUCTS.filter((product) => matchesQuery(product, query)).map(
-        (product) => pick(product.name, 'EN')
+  // (a) Header search (Step 13b): the search input lives in app-header_search
+  // on every route. Typing opens the dropdown (qsi-if="isDropdownOpen") with
+  // app-header_search_result rows; the catalog grid no longer reacts to
+  // search (category filter only), so the card count must stay unchanged.
+  // An empty query closes the dropdown (element removed from the DOM).
+  it('header search opens dropdown with result rows and empty query hides it', async () => {
+    // searchProducts matches name OR description across every locale
+    // (matchesQuery checks Object.values(text)), case-insensitive, capped
+    // at 7 rows. Pick a token that yields a non-empty proper subset so the
+    // dropdown must show result rows (not the no-results div).
+    const anyLocaleMatchesQuery = (product: typeof PRODUCTS[number], query: string) =>
+      (['EN', 'UA', 'RU'] as const).some(
+        (locale) =>
+          pick(product.name, locale).toLowerCase().includes(query) ||
+          pick(product.description, locale).toLowerCase().includes(query)
       );
+    const expectedFor = (query: string) =>
+      PRODUCTS.filter((product) => anyLocaleMatchesQuery(product, query))
+        .slice(0, 7)
+        .map((product) => product.id);
     const findQuery = (seed: typeof PRODUCTS[number]): string => {
       for (const token of pick(seed.name, 'EN').split(/\s+/)) {
         const query = token.toLowerCase();
@@ -926,69 +971,11 @@ describe('zoostore_test_project e2e (CDP)', () => {
       }
       throw new Error(`No proper-subset search token for product: ${pick(seed.name, 'EN')}`);
     };
-    const query1 = findQuery(PRODUCTS[0]);
-    const query2 =
-      PRODUCTS.map(findQuery).find(
-        (query) =>
-          query !== query1 &&
-          JSON.stringify([...expectedFor(query)].sort()) !==
-            JSON.stringify([...expectedFor(query1)].sort())
-      ) ?? (() => {
-        throw new Error('mockData has no second distinct search query');
-      })();
-    // UA-token case: the service matches a query against every locale
-    // (matchesQuery checks Object.values(text)), while cards still render
-    // EN names, so this case asserts by product id. The token must give
-    // the same id set under UA-only and all-locale matching, otherwise
-    // an EN/RU hit would make the expectation locale-dependent.
-    const uaMatchesQuery = (product: typeof PRODUCTS[number], query: string) =>
-      pick(product.name, 'UA').toLowerCase().includes(query) ||
-      pick(product.description, 'UA').toLowerCase().includes(query);
-    const anyLocaleMatchesQuery = (product: typeof PRODUCTS[number], query: string) =>
-      (['EN', 'UA', 'RU'] as const).some(
-        (locale) =>
-          pick(product.name, locale).toLowerCase().includes(query) ||
-          pick(product.description, locale).toLowerCase().includes(query)
-      );
-    const uaExpectedIds = (query: string) =>
-      PRODUCTS.filter((product) => uaMatchesQuery(product, query)).map(
-        (product) => product.id
-      );
-    const findUaQuery = (seed: typeof PRODUCTS[number]): string => {
-      const texts = [pick(seed.name, 'UA'), pick(seed.description, 'UA')];
-      for (const text of texts) {
-        for (const token of text.split(/[\s.,;:!?()«»"']+/)) {
-          const query = token.toLowerCase();
-          if (query.length < 4) continue;
-          const expected = uaExpectedIds(query);
-          if (expected.length >= 1 && expected.length < PRODUCTS.length) {
-            const anyLocaleIds = PRODUCTS.filter((product) =>
-              anyLocaleMatchesQuery(product, query)
-            ).map((product) => product.id);
-            if (
-              JSON.stringify([...expected].sort()) ===
-              JSON.stringify([...anyLocaleIds].sort())
-            ) {
-              return query;
-            }
-          }
-        }
-      }
-      throw new Error(`No proper-subset UA search token for product: ${pick(seed.name, 'UA')}`);
-    };
-    const uaQuery = PRODUCTS.map(findUaQuery).find(
-      (query) => query !== query1 && query !== query2
-    ) ?? (() => {
-      throw new Error('mockData has no distinct UA search query');
-    })();
+    const query = findQuery(PRODUCTS[0]);
+    const expectedNames = PRODUCTS.filter((product) => anyLocaleMatchesQuery(product, query))
+      .slice(0, 7)
+      .map((product) => pick(product.name, 'EN'));
     const expectedAllNames = PRODUCTS.map((product) => pick(product.name, 'EN'));
-    const cardIdsPredicate = (expectedIds: string[]) =>
-      `(() => {
-        const ids = Array.from(document.querySelectorAll('app-product_card .card[data-id]'))
-          .map((el) => el.getAttribute('data-id'));
-        const expected = ${JSON.stringify(expectedIds)};
-        return ids.length === expected.length && ids.every((id) => expected.includes(id));
-      })()`;
     const cardsPredicate = (expectedNames: string[]) =>
       `(() => {
         const names = Array.from(document.querySelectorAll('app-product_card .card_name'))
@@ -997,75 +984,497 @@ describe('zoostore_test_project e2e (CDP)', () => {
         return names.length === expected.length && names.every((n) => expected.includes(n));
       })()`;
 
+    const dropdownPredicate = (expectedRowNames: string[]) =>
+      `(() => {
+        const dropdown = document.querySelector('app-header_search .header_search_dropdown');
+        if (!dropdown) return false;
+        if (dropdown.querySelector('.header_search_no_results')) return false;
+        const rows = Array.from(dropdown.querySelectorAll('app-header_search_result'));
+        const names = rows.map((row) => {
+          const nameEl = row.querySelector('.search_result_name');
+          return nameEl ? nameEl.textContent.trim() : '';
+        });
+        const expected = ${JSON.stringify(expectedRowNames)};
+        return rows.length === expected.length && names.every((n) => expected.includes(n));
+      })()`;
+
     const { rendered, consoleErrors } = await smokePage({
       url,
       screenshotPath: path.join(screenshotDir, 'zoostore_click_search.png'),
       renderedSelector: 'app-catalog_page',
       navigateTo: async (session) => {
-        const inputSelector = 'app-catalog_page input[type="text"]';
+        const inputSelector = 'app-header_search input[type="text"]';
         await ensureEnglish(session);
         await waitFor(session, 'unfiltered catalog cards', cardsPredicate(expectedAllNames));
         const initialState = await getCatalogState(session);
         expectCardIds(initialState.cardIds, PRODUCTS.map((product) => product.id));
         expectCatalogTabs(initialState.categoryTabs);
 
-        // Debounced keyup: handler reads event.target.value and pushes
-        // after 200ms, so waitFor (5s) covers the debounce.
-        await setInputValue(session, inputSelector, query1, 'search input (keyup)');
-        await dispatchKey(session, inputSelector, 'keyup', 'a', 'search keyup');
+        // Debounced keyup: handler reads event.target.value and recalculates
+        // after 200ms, so waitFor (5s) covers the debounce. The dropdown
+        // opens with result rows; the catalog grid must NOT react.
+        await setInputValue(session, inputSelector, query, 'header search input (keyup)');
+        await dispatchKey(session, inputSelector, 'keyup', 'a', 'header search keyup');
         await waitFor(
           session,
-          `debounced search cards (${query1})`,
-          cardsPredicate(expectedFor(query1))
+          `header search dropdown (${query})`,
+          dropdownPredicate(expectedNames)
         );
-        expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query1));
+        const afterSearchState = await getCatalogState(session);
+        expectCardIds(afterSearchState.cardIds, PRODUCTS.map((product) => product.id));
+        expectCardNames(afterSearchState.cardNames, expectedAllNames);
 
-        // Search button pushes the current .value immediately.
-        await setInputValue(session, inputSelector, query2, 'search input (button)');
-        await clickByText(session, '.catalog_search_btn', 'Search', 'search button');
+        // Empty query: isDropdownOpen goes false and qsi-if removes the
+        // dropdown from the DOM; the grid stays untouched.
+        await setInputValue(session, inputSelector, '', 'header search input (empty)');
+        await dispatchKey(session, inputSelector, 'keyup', 'a', 'header search keyup (empty)');
         await waitFor(
           session,
-          `Search-button cards (${query2})`,
-          cardsPredicate(expectedFor(query2))
+          'header search dropdown hidden (empty query)',
+          `(() => !document.querySelector('app-header_search .header_search_dropdown'))()`
         );
-        expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query2));
-
-        // Enter (keydown) applies immediately, dropping any pending debounce.
-        await setInputValue(session, inputSelector, query1, 'search input (Enter)');
-        await dispatchKey(session, inputSelector, 'keydown', 'Enter', 'search Enter');
-        await waitFor(
-          session,
-          `Enter search cards (${query1})`,
-          cardsPredicate(expectedFor(query1))
-        );
-        expectCardNames((await getCatalogState(session)).cardNames, expectedFor(query1));
-
-        // UA token (from a UA name/description, app still in EN): the
-        // service matches across locales, so assert the same product id
-        // set the UA text implies, not EN names.
-        await setInputValue(session, inputSelector, uaQuery, 'search input (UA token)');
-        await clickByText(session, '.catalog_search_btn', 'Search', 'search button (UA token)');
-        await waitFor(
-          session,
-          `UA-token search cards (${uaQuery})`,
-          cardIdsPredicate(uaExpectedIds(uaQuery))
-        );
-        expectCardIds((await getCatalogState(session)).cardIds, uaExpectedIds(uaQuery));
-
-        await clickByText(session, '.catalog_clear_btn', 'Clear', 'clear search');
-        await waitFor(session, 'restored catalog cards after Clear', cardsPredicate(expectedAllNames));
-        expectCardNames((await getCatalogState(session)).cardNames, expectedAllNames);
-        expect(
-          await evaluate(
-            session,
-            `(() => document.querySelector(${JSON.stringify(inputSelector)}).value)()`,
-            'search input value after Clear'
-          )
-        ).to.equal('');
+        const afterClearState = await getCatalogState(session);
+        expectCardIds(afterClearState.cardIds, PRODUCTS.map((product) => product.id));
+        expectCardNames(afterClearState.cardNames, expectedAllNames);
       },
     });
     expect(rendered).to.equal(true);
     expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // --- Header search dropdown helpers (Step 13c) ---------------------------
+  // Shared query/expectation logic mirroring the Step 13b test: searchProducts
+  // matches name OR description across every locale (matchesQuery checks
+  // Object.values(text)), case-insensitive, capped at 7 rows.
+  const anyLocaleMatchesQuery = (product: typeof PRODUCTS[number], query: string) =>
+    (['EN', 'UA', 'RU'] as const).some(
+      (locale) =>
+        pick(product.name, locale).toLowerCase().includes(query) ||
+        pick(product.description, locale).toLowerCase().includes(query)
+    );
+  const expectedSearchNames = (query: string): string[] =>
+    PRODUCTS.filter((product) => anyLocaleMatchesQuery(product, query))
+      .slice(0, 7)
+      .map((product) => pick(product.name, 'EN'));
+  const findSearchQuery = (seed: typeof PRODUCTS[number]): string => {
+    for (const token of pick(seed.name, 'EN').split(/\s+/)) {
+      const query = token.toLowerCase();
+      if (query.length < 4) continue;
+      const count = PRODUCTS.filter((product) => anyLocaleMatchesQuery(product, query)).length;
+      if (count >= 1 && count < PRODUCTS.length) {
+        return query;
+      }
+    }
+    throw new Error(`No proper-subset search token for product: ${pick(seed.name, 'EN')}`);
+  };
+  const dropdownRowsPredicate = (expectedRowNames: string[]) =>
+    `(() => {
+      const dropdown = document.querySelector('app-header_search .header_search_dropdown');
+      if (!dropdown) return false;
+      if (dropdown.querySelector('.header_search_no_results')) return false;
+      const rows = Array.from(dropdown.querySelectorAll('app-header_search_result'));
+      const names = rows.map((row) => {
+        const nameEl = row.querySelector('.search_result_name');
+        return nameEl ? nameEl.textContent.trim() : '';
+      });
+      const expected = ${JSON.stringify(expectedRowNames)};
+      return rows.length === expected.length && names.every((n) => expected.includes(n));
+    })()`;
+  const dropdownHiddenPredicate = `(() => !document.querySelector('app-header_search .header_search_dropdown'))()`;
+
+  // Type the query into the header search input and wait for the dropdown
+  // with the expected result rows. Reused by every Step 13c test.
+  const openSearchDropdown = async (session: any, query: string): Promise<void> => {
+    const inputSelector = 'app-header_search input[type="text"]';
+    await setInputValue(session, inputSelector, query, `header search input (${query})`);
+    await dispatchKey(session, inputSelector, 'keyup', 'a', `header search keyup (${query})`);
+    await waitFor(
+      session,
+      `header search dropdown (${query})`,
+      dropdownRowsPredicate(expectedSearchNames(query))
+    );
+  };
+
+  // (c1) The header (and app-header_search) exists on every route, so the
+  // dropdown must open with result rows on a non-catalog route too.
+  it('header search dropdown opens on a non-catalog route (Timers)', async () => {
+    const query = findSearchQuery(PRODUCTS[0]);
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_dropdown_timers.png'),
+      renderedSelector: 'app-timers_demo',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await navigateToRoute('TIMERS', 'app-timers_demo')(session);
+        await openSearchDropdown(session, query);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c2) Clicking a result row navigates to the product detail page and the
+  // dropdown closes (the row sends its product id to the parent first, so
+  // any string message closes the dropdown).
+  it('header search result click opens product detail and closes the dropdown', async () => {
+    const query = findSearchQuery(PRODUCTS[0]);
+    const expectedNames = expectedSearchNames(query);
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_result_click.png'),
+      renderedSelector: 'app-product_detail',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await openSearchDropdown(session, query);
+
+        // qsi-click="openProduct" lives on the inner .search_result div.
+        const clicked = await evaluate(
+          session,
+          `(() => {
+            const row = document.querySelector('app-header_search .header_search_dropdown app-header_search_result .search_result');
+            if (!row) return false;
+            row.click();
+            return true;
+          })()`,
+          'search result row'
+        );
+        expect(clicked).to.equal(true);
+
+        await waitForPage(session, 'app-product_detail', 'app-catalog_page');
+        await waitFor(
+          session,
+          'header search dropdown closed after result click',
+          dropdownHiddenPredicate
+        );
+        // The opened detail must be the first row's product.
+        await waitFor(
+          session,
+          'product detail matches first result row',
+          `(() => {
+            const name = document.querySelector('.product_detail_name');
+            return !!name && name.textContent.trim() === ${JSON.stringify(expectedNames[0])};
+          })()`
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c3) Escape on the search input closes the dropdown (qsi-keydown ->
+  // onSearchKeydown -> close()), removing it from the DOM via qsi-if.
+  it('header search Escape keydown closes the dropdown', async () => {
+    const query = findSearchQuery(PRODUCTS[0]);
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_escape.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await openSearchDropdown(session, query);
+        await dispatchKey(
+          session,
+          'app-header_search input[type="text"]',
+          'keydown',
+          'Escape',
+          'header search Escape'
+        );
+        await waitFor(
+          session,
+          'header search dropdown closed (Escape)',
+          dropdownHiddenPredicate
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c4) Mouseleave on the .header_search wrapper closes the dropdown
+  // (qsi-mouseleave -> onSearchMouseLeave -> close()).
+  it('header search mouseleave closes the dropdown', async () => {
+    const query = findSearchQuery(PRODUCTS[0]);
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_mouseleave.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+        await openSearchDropdown(session, query);
+        // qsi-mouseleave binds element.onmouseleave on the .header_search
+        // div; dispatch a mouseleave MouseEvent directly on it.
+        const dispatched = await evaluate(
+          session,
+          `(() => {
+            const wrapper = document.querySelector('app-header_search .header_search');
+            if (!wrapper) return false;
+            wrapper.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false, cancelable: true }));
+            return true;
+          })()`,
+          'header search mouseleave'
+        );
+        expect(dispatched).to.equal(true);
+        await waitFor(
+          session,
+          'header search dropdown closed (mouseleave)',
+          dropdownHiddenPredicate
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c5) No-results state: a non-empty query with zero matches across every
+  // locale keeps the dropdown open and shows .header_search_no_results with
+  // the localized catalogTxt.noResults text instead of result rows.
+  it('header search shows the no-results state for a zero-match query', async () => {
+    // The query is verified against mockData (zero matches in every locale)
+    // and the expected text is resolved from catalogTxt — never hardcoded.
+    const findZeroMatchQuery = (): string => {
+      for (const candidate of ['zzzq', 'qqxz', 'xyzzy', 'qqqzz']) {
+        if (
+          PRODUCTS.filter((product) => anyLocaleMatchesQuery(product, candidate))
+            .length === 0
+        ) {
+          return candidate;
+        }
+      }
+      throw new Error('mockData has no zero-match search token');
+    };
+    const query = findZeroMatchQuery();
+    const expectedNoResultsText = pickCatalogTxt(catalogTxt.noResults, 'EN');
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_no_results.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        const inputSelector = 'app-header_search input[type="text"]';
+        await ensureEnglish(session);
+        await setInputValue(session, inputSelector, query, `header search input (${query})`);
+        await dispatchKey(session, inputSelector, 'keyup', 'a', `header search keyup (${query})`);
+        await waitFor(
+          session,
+          `header search no-results state (${query})`,
+          `(() => {
+            const dropdown = document.querySelector('app-header_search .header_search_dropdown');
+            if (!dropdown) return false;
+            const noResults = dropdown.querySelector('.header_search_no_results');
+            if (!noResults) return false;
+            if (dropdown.querySelector('app-header_search_result')) return false;
+            return noResults.textContent.trim() === ${JSON.stringify(expectedNoResultsText)};
+          })()`
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c6) Locale switch refreshes the search placeholder and recalculates the
+  // dropdown: the same query keeps matching (matching is locale-independent),
+  // but the placeholder and the row names switch to the new locale while the
+  // dropdown stays open.
+  it('header search locale switch refreshes placeholder and recalculates results', async () => {
+    const query = findSearchQuery(PRODUCTS[0]);
+    const expectedEnNames = expectedSearchNames(query);
+    const expectedUaNames = PRODUCTS.filter((product) => anyLocaleMatchesQuery(product, query))
+      .slice(0, 7)
+      .map((product) => pick(product.name, 'UA'));
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_locale_switch.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        const inputSelector = 'app-header_search input[type="text"]';
+        await ensureEnglish(session);
+        await openSearchDropdown(session, query);
+        // EN baseline: placeholder resolved from catalogTxt and row names
+        // resolved from mockData (order-insensitive, matching the suite
+        // convention for dropdown row assertions).
+        await waitFor(
+          session,
+          'header search EN placeholder',
+          `(() => {
+            const input = document.querySelector(${JSON.stringify(inputSelector)});
+            return !!input && input.placeholder === ${JSON.stringify(
+              pickCatalogTxt(catalogTxt.searchPlaceholder, 'EN')
+            )};
+          })()`
+        );
+        expect(
+          await evaluate(
+            session,
+            `(() => Array.from(document.querySelectorAll('app-header_search .header_search_dropdown app-header_search_result .search_result_name')).map((el) => el.textContent.trim()))()`,
+            'search result names (EN)'
+          )
+        ).to.deep.equal(expectedEnNames);
+
+        await clickByText(session, 'app-lang_switcher .lang_btn', 'UA', 'lang UA (locale switch)');
+        // Locale change: refreshTexts() updates the placeholder and
+        // recalculate() re-renders the rows with UA-resolved names; the
+        // dropdown stays open because the query is still non-empty.
+        await waitFor(
+          session,
+          `header search UA recalculation (${query})`,
+          `(() => {
+            const input = document.querySelector(${JSON.stringify(inputSelector)});
+            const dropdown = document.querySelector('app-header_search .header_search_dropdown');
+            if (!input || !dropdown) return false;
+            if (input.placeholder !== ${JSON.stringify(
+              pickCatalogTxt(catalogTxt.searchPlaceholder, 'UA')
+            )}) return false;
+            const names = Array.from(dropdown.querySelectorAll('app-header_search_result .search_result_name'))
+              .map((el) => el.textContent.trim());
+            const expected = ${JSON.stringify(expectedUaNames)};
+            return names.length === expected.length && names.every((n) => expected.includes(n));
+          })()`
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c7) Enter on the search input navigates to the SEARCH page showing ALL
+  // matches (uncapped) and closes the dropdown instantly (qsi-keydown ->
+  // onSearchKeydown -> setSearchQuery + close() + SHOW_PAGE(SEARCH)).
+  it('header search Enter opens the search page with all matches and closes the dropdown', async () => {
+    // The >7-match token recorded in the v3 Step 1 preflight. The expected
+    // card count is computed from mockData with the same all-locale
+    // name||description lowercase-includes rule as catalogService
+    // (filterByQuery) — never hardcoded, so the test survives seed edits.
+    const query = 'для';
+    const expectedCount = PRODUCTS.filter((product) =>
+      anyLocaleMatchesQuery(product, query)
+    ).length;
+    if (expectedCount <= 7) {
+      throw new Error(
+        `Seed no longer yields a >7-match token for "${query}" (found ${expectedCount})`
+      );
+    }
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_enter_page.png'),
+      renderedSelector: 'app-search_page',
+      navigateTo: async (session) => {
+        const inputSelector = 'app-header_search input[type="text"]';
+        await ensureEnglish(session);
+        await setInputValue(session, inputSelector, query, `header search input (${query})`);
+        await dispatchKey(session, inputSelector, 'keydown', 'Enter', 'header search Enter');
+        await waitForPage(session, 'app-search_page', 'app-catalog_page');
+        // The grid must show the FULL uncapped match count (qsi-for over
+        // searchAllProducts); waitFor polls until the count lands.
+        await waitFor(
+          session,
+          `search page cards (${query})`,
+          `(() => document.querySelectorAll('app-search_page .search_page_grid app-product_card').length === ${expectedCount})()`
+        );
+        const cardCount = await evaluate(
+          session,
+          `(() => document.querySelectorAll('app-search_page .search_page_grid app-product_card').length)()`,
+          'search page card count'
+        );
+        expect(cardCount).to.equal(expectedCount);
+        expect(cardCount).to.be.greaterThan(7);
+        // Enter closes the dropdown instantly; qsi-if removes it from the DOM.
+        await waitFor(
+          session,
+          'header search dropdown closed (Enter)',
+          dropdownHiddenPredicate
+        );
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // (c8) Regression (#21, Variant A getTxtValue guard): type -> clear ->
+  // retype must reopen the dropdown with the second query's bound rows.
+  // The Step 13b test only checks the grid after clearing; this one retypes
+  // and asserts the reopened dropdown. Debounce is 200ms in
+  // header_search.ts, so the retype waits 300ms before the explicit
+  // row assertions (waitFor alone would also poll past the debounce).
+  it('header search retype after clear reopens dropdown with correct rows and no errors', async () => {
+    const firstQuery = findSearchQuery(PRODUCTS[0]);
+    const firstNames = expectedSearchNames(firstQuery);
+    let secondQuery: string | null = null;
+    for (const seed of PRODUCTS) {
+      const candidate = findSearchQuery(seed);
+      if (
+        candidate !== firstQuery &&
+        JSON.stringify(expectedSearchNames(candidate)) !== JSON.stringify(firstNames)
+      ) {
+        secondQuery = candidate;
+        break;
+      }
+    }
+    if (!secondQuery) {
+      throw new Error('mockData has no second distinct header search token');
+    }
+    const secondNames = expectedSearchNames(secondQuery);
+    const inputSelector = 'app-header_search input[type="text"]';
+    const rowNames = async (session: any, label: string): Promise<string[]> =>
+      evaluate(
+        session,
+        `(() => {
+          const dropdown = document.querySelector('app-header_search .header_search_dropdown');
+          if (!dropdown || dropdown.querySelector('.header_search_no_results')) return [];
+          return Array.from(dropdown.querySelectorAll('app-header_search_result .search_result_name'))
+            .map((el) => el.textContent.trim());
+        })()`,
+        label
+      );
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_search_type_clear_retype.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await ensureEnglish(session);
+
+        // 1. Type a matching query: dropdown visible with its bound rows.
+        await openSearchDropdown(session, firstQuery);
+        expect(await rowNames(session, 'search result names (first query)')).to.deep.equal(
+          firstNames
+        );
+
+        // 2. Clear: dropdown is removed from the DOM (qsi-if).
+        await setInputValue(session, inputSelector, '', 'header search input (clear)');
+        await dispatchKey(session, inputSelector, 'keyup', 'a', 'header search keyup (clear)');
+        await waitFor(
+          session,
+          'header search dropdown hidden (clear before retype)',
+          dropdownHiddenPredicate
+        );
+
+        // 3. Retype a different matching query and wait past the 200ms
+        // debounce before asserting the reopened, correctly bound rows.
+        await setInputValue(session, inputSelector, secondQuery, 'header search input (retype)');
+        await dispatchKey(session, inputSelector, 'keyup', 'a', 'header search keyup (retype)');
+        await sleep(300);
+        await waitFor(
+          session,
+          `header search dropdown reopened (${secondQuery})`,
+          dropdownRowsPredicate(secondNames)
+        );
+        expect(
+          await evaluate(
+            session,
+            `(() => {
+              const input = document.querySelector(${JSON.stringify(inputSelector)});
+              const dropdown = document.querySelector('app-header_search .header_search_dropdown');
+              return !!input && input.value === ${JSON.stringify(secondQuery)}
+                && !!dropdown && !dropdown.querySelector('.header_search_no_results');
+            })()`,
+            'header search dropdown visible (retype)'
+          )
+        ).to.equal(true);
+        expect(await rowNames(session, 'search result names (retype)')).to.deep.equal(secondNames);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+    expect(consoleErrors.some((entry) => entry.includes('HierarchyRequestError'))).to.equal(false);
   });
 
   // (b) Add-to-cart -> badge -> cart -> +/- quantity. The +/- assertions on

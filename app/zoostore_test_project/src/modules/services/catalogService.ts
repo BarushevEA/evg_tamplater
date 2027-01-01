@@ -5,6 +5,7 @@ import {location$} from "qusi/libs/elements/AppLocalization/LocationManager";
 import {LOCATION} from "qusi/libs/elements/AppLocalization/location";
 
 export const catalogFilter$ = new Observable<string>("");
+export const searchQuery$ = new Observable<string>("");
 export const selectedProduct$ = new Observable<IProduct | undefined>(undefined);
 
 class CatalogService {
@@ -49,18 +50,36 @@ class CatalogService {
         return this.selectedCategory;
     }
 
+    private filterByQuery(query: string): ILocalizedProduct[] {
+        const normalized = query.trim().toLowerCase();
+        if (!normalized) return [];
+        return this.products
+            .filter(product => this.matchesQuery(product.name, normalized) || this.matchesQuery(product.description, normalized));
+    }
+
+    searchProducts(query: string): IProduct[] {
+        return this.filterByQuery(query)
+            .slice(0, 7)
+            .map((product) => this.toFlatProduct(product));
+    }
+
+    searchAllProducts(query: string): IProduct[] {
+        return this.filterByQuery(query)
+            .map((product) => this.toFlatProduct(product));
+    }
+
+    setSearchQuery(query: string): void {
+        this.searchQuery = query.trim();
+        searchQuery$.next(this.searchQuery);
+    }
+
     getSearchQuery(): string {
         return this.searchQuery;
     }
 
     getVisibleProducts(): IProduct[] {
-        const query = this.searchQuery.trim().toLowerCase();
         return this.products
-            .filter(product => {
-                if (this.selectedCategory && product.category !== this.selectedCategory) return false;
-                if (!query) return true;
-                return this.matchesQuery(product.name, query) || this.matchesQuery(product.description, query);
-            })
+            .filter(product => !this.selectedCategory || product.category === this.selectedCategory)
             .map((product) => this.toFlatProduct(product));
     }
 
@@ -80,11 +99,6 @@ class CatalogService {
 
     selectCategory(category: string): void {
         this.selectedCategory = (this.selectedCategory === category) ? "" : category;
-        catalogFilter$.next(this.selectedCategory);
-    }
-
-    setSearchQuery(query: string): void {
-        this.searchQuery = query;
         catalogFilter$.next(this.selectedCategory);
     }
 

@@ -292,8 +292,8 @@ const detectIfConditions = (rootElement: RootElement, element: HTMLElement): str
     let valueName = getAttr(element, E_DATA_MARKER.ON_IF);
     if (!valueName) return "";
 
-    const ifParent = getTxtValue();
     const htmlParent = element.parentElement!;
+    const ifParent = getTxtValue(htmlParent);
 
     const details = getDetails(rootElement, valueName);
 
@@ -321,8 +321,13 @@ const createTxtValBuffer = () => {
 
 createTxtValBuffer();
 
-const getTxtValue = (): HTMLElement => {
-    if (txtValBuffer.length) return txtValBuffer.pop()!;
+const getTxtValue = (target: Element): HTMLElement => {
+    while (txtValBuffer.length) {
+        const candidate = txtValBuffer.pop()!;
+        if (candidate.isConnected) continue;
+        if (candidate.contains(target)) continue;
+        return candidate;
+    }
     return createElement(E_ROOT_TAG.TEXT_VALUE);
 };
 
@@ -342,8 +347,8 @@ const detectForCycle = (rootElement: RootElement, element: IAppElement): IAppEle
     const arr = rootElement.ahe_cmt[arrName];
     if (!arr) return [element];
 
-    const cycleParent = getTxtValue();
     const htmlParent = element.parentElement!;
+    const cycleParent = getTxtValue(htmlParent);
 
     const newElements = updateForOfChildren(
         rootElement,

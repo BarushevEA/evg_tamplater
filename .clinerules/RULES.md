@@ -14,7 +14,7 @@ planned → in-progress (task-planner: resume from plan_v{N}.md + log.md)
         → verified    (all acceptance criteria checked, tests + tsc pass)
         → audit       (task-reviewer via subagent — MANDATORY, see §5)
         → done        (verdict APPROVED)
-        → fix-and-reaudit (verdict REJECTED: fix critical/major, audit again)
+        → fix-and-reaudit (verdict REJECTED: fix critical/medium, audit again)
 ```
 
 A task is NOT finished until the audit verdict is APPROVED.
@@ -144,18 +144,20 @@ before considering the task finished:
    `nohup` + poll pattern): launch one sequential read-only auditor per
    part via `/tmp/subagent_task.md` (never parallel), each writing to
    `tmp/epics/{epic-name}/tasks/{task-slug}/task_review/parts/part_{N}.md`
-   (create `parts/`); then launch one synthesis subagent (read-only on
-   sources, writes only the verdict file) merging the parts into a single
-   `tmp/epics/{epic-name}/tasks/{task-slug}/task_review/review_V{N}.md`.
-   The verdict is APPROVED only if every part has zero critical AND zero
-   major findings; a missing or failed part means no APPROVED — re-run
-   only that part.
-2. Read the synthesis verdict and findings — do not skip this step.
+   (create `parts/`) in the fixed skeleton: part → verdict → critical →
+   medium → minors, detail only if `n > 0`. Brief `APPROVED` = header
+   params plus `Minors` only (if `minors > 0`); full detail only for
+   critical/medium. The main flow aggregates part verdicts only: overall
+   `APPROVED` iff every expected part exists and is `APPROVED`, i.e.
+   every part has `critical = 0` and `medium = 0` (minors non-blocking);
+   any `REJECTED`, missing, failed, or contradictory part (verdict/count/
+   detail contradiction → `REJECTED`) means no `APPROVED` — re-run only
+   that part.
+2. Read the part verdicts and findings — do not skip this step.
 3. Record the verdict and findings in the task's `log.md` (block label
    `audit`) and report them to the user.
-4. If the verdict is REJECTED (any critical or major issue), fix the issues
-   and re-audit (only the affected parts plus synthesis); a task is not
-   done until APPROVED.
+4. If the verdict is REJECTED (any critical or medium issue), fix the issues
+   and re-audit (only the affected parts); a task is not done until APPROVED.
 
 ## 6. Viewing images
 

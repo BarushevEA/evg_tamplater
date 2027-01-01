@@ -12,6 +12,21 @@ export const catalogTxt: ICatalogTxt = {
         [LOCATION.UA]: "Пошук товарів...",
         [LOCATION.RU]: "Поиск товаров..."
     },
+    noResults: {
+        [LOCATION.EN]: "Nothing found",
+        [LOCATION.UA]: "Нічого не знайдено",
+        [LOCATION.RU]: "Ничего не найдено"
+    },
+    searchTitle: {
+        [LOCATION.EN]: "Search results",
+        [LOCATION.UA]: "Результати пошуку",
+        [LOCATION.RU]: "Результаты поиска"
+    },
+    searchFor: {
+        [LOCATION.EN]: "Results for: ",
+        [LOCATION.UA]: "Результати для: ",
+        [LOCATION.RU]: "Результаты для: "
+    },
     allProducts: {
         [LOCATION.EN]: "All Products",
         [LOCATION.UA]: "Усі товари",
@@ -46,15 +61,5 @@ export const catalogTxt: ICatalogTxt = {
         [LOCATION.EN]: "Category:",
         [LOCATION.UA]: "Категорія:",
         [LOCATION.RU]: "Категория:"
-    },
-    searchBtn: {
-        [LOCATION.EN]: "Search",
-        [LOCATION.UA]: "Пошук",
-        [LOCATION.RU]: "Поиск"
-    },
-    clearBtn: {
-        [LOCATION.EN]: "Clear",
-        [LOCATION.UA]: "Очистити",
-        [LOCATION.RU]: "Очистить"
     }
 };

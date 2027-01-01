@@ -1,0 +1,11 @@
+<div class="search_page">
+    <nav class="breadcrumb" aria-label="breadcrumb"><ol><li aria-current="page">{{txtSearchTitle}}</li></ol></nav>
+    <div class="search_page_head">
+        <h1 class="search_page_title">{{txtSearchTitle}}</h1>
+    </div>
+    <div class="search_page_query" qsi-if="hasQuery">{{txtSearchFor}}{{queryText}}</div>
+    <div class="search_page_empty" qsi-if="isEmpty">{{txtNoResults}}</div>
+    <div class="search_page_grid">
+        <app-product_card qsi-for="searchResults"></app-product_card>
+    </div>
+</div>

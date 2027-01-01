@@ -1,0 +1,62 @@
+@use "../../css/mixins";
+
+@mixin header_search_result() {
+.search_result {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.search_result:hover {
+    background: var(--surface-muted);
+}
+
+.search_result_img {
+    display: block;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.search_result_body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.search_result_name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.search_result_desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.search_result_price {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 15px;
+    font-weight: bold;
+    color: var(--accent);
+    white-space: nowrap;
+}
+}

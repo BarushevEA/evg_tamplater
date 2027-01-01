@@ -1,10 +1,13 @@
 @use "theme";
 @use "fonts";
 @use "../elements/header/header";
+@use "../elements/header_search/header_search";
+@use "../elements/header_search_result/header_search_result";
 @use "../elements/category_tab/category_tab";
 @use "../elements/product_card/product_card";
 @use "../elements/product_detail/product_detail";
 @use "../elements/catalog_page/catalog_page";
+@use "../elements/search_page/search_page";
 @use "../elements/cart_page/cart_page";
 @use "../elements/cart_item/cart_item";
 @use "../elements/cart_badge/cart_badge";
@@ -43,10 +46,13 @@
   }
 
   @include header.header();
+  @include header_search.header_search();
+  @include header_search_result.header_search_result();
   @include category_tab.category_tab();
   @include product_card.product_card();
   @include product_detail.product_detail();
   @include catalog_page.catalog_page();
+  @include search_page.search_page();
   @include cart_page.cart_page();
   @include cart_item.cart_item();
   @include cart_badge.cart_badge();

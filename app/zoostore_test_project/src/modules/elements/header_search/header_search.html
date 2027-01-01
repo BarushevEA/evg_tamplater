@@ -1,0 +1,11 @@
+    <div class="header_search" qsi-mouseenter="onSearchMouseEnter" qsi-mouseleave="onSearchMouseLeave">
+        <input type="text"
+               qsi-inject_to="searchInput"
+               qsi-keydown="onSearchKeydown"
+               qsi-keyup="onSearchKeyup">
+        <span class="header_search_icon" aria-hidden="true">🔍</span>
+        <div class="header_search_dropdown" qsi-if="isDropdownOpen">
+            <div class="header_search_no_results" qsi-if="isNoResults">{{txtNoResults}}</div>
+            <app-header_search_result qsi-for="searchResults"></app-header_search_result>
+        </div>
+    </div>
