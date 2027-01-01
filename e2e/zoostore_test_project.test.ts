@@ -805,6 +805,115 @@ describe('zoostore_test_project e2e (CDP)', () => {
     expect(rendered).to.equal(true);
   });
 
+  // Verified against the rendered DOM via CDP (fresh build): qsi-click is
+  // stripped and bound as element.onclick, and the animation section is the
+  // only .timer_section containing .frame_display, so the :has selector
+  // uniquely identifies its start button (probe: initial "Кадри: 0" ->
+  // 30 after 1.3s -> 30 after another 1.1s, i.e. a 1s window, not cumulative).
+  it('timers animation shows 1-second window FPS and resets cleanly on re-entry', async () => {
+    const screenshotPath = path.join(screenshotDir, 'zoostore_timers_fps_window.png');
+    const reentryScreenshotPath = path.join(
+      screenshotDir,
+      'zoostore_timers_fps_window_reentry.png'
+    );
+    const startSelector =
+      'app-timers_demo .timer_section:has(.frame_display) .timer_controls .btn_primary';
+    const displaySelector = 'app-timers_demo .frame_display';
+
+    const readFps = async (session: any): Promise<number> => {
+      const text = await evaluate(
+        session,
+        `(() => { const el = document.querySelector(${JSON.stringify(displaySelector)}); return el ? el.textContent.trim() : ''; })()`,
+        'fps display text'
+      );
+      const match = typeof text === 'string' ? /(\d+)\s*$/.exec(text) : null;
+      if (!match) throw new Error(`FPS display not a trailing number: ${JSON.stringify(text)}`);
+      return parseInt(match[1], 10);
+    };
+
+    const clickStartAnimation = async (session: any): Promise<void> => {
+      const clicked = await evaluate(
+        session,
+        `(() => { const el = document.querySelector(${JSON.stringify(startSelector)}); if (!el || typeof el.onclick !== 'function') return false; el.click(); return true; })()`,
+        'start animation button'
+      );
+      if (clicked !== true) {
+        throw new Error(`Start-animation button not found / unbound: ${startSelector}`);
+      }
+    };
+
+    const captureScreenshot = async (session: any, targetPath: string): Promise<void> => {
+      const shot = await session.send('Page.captureScreenshot', { format: 'png' });
+      if (!shot || !shot.result || typeof shot.result.data !== 'string') {
+        throw new Error('Page.captureScreenshot failed: ' + JSON.stringify(shot));
+      }
+      fs.writeFileSync(targetPath, Buffer.from(shot.result.data, 'base64'));
+    };
+
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      // Final smokePage capture is the re-entry state; the live-window
+      // capture below is written mid-scenario and must not be overwritten.
+      screenshotPath: reentryScreenshotPath,
+      renderedSelector: 'app-timers_demo',
+      navigateTo: async (session) => {
+        await navigateToRoute('TIMERS', 'app-timers_demo')(session);
+        expect(await readFps(session)).to.equal(0);
+
+        await clickStartAnimation(session);
+        await sleep(1300);
+        const first = await readFps(session);
+        expect(first).to.be.greaterThan(0).and.at.most(32);
+
+        await sleep(1100);
+        const second = await readFps(session);
+        // Second 1s window must stay at the 30fps cap, not double (~60)
+        // as a cumulative frameCount would.
+        expect(second).to.be.greaterThan(0).and.at.most(32);
+
+        // Bring the (below-the-fold) FPS line into the 756x469 viewport so
+        // the capture actually shows the window rate, not just the header.
+        expect(
+          await evaluate(
+            session,
+            `(() => { const el = document.querySelector(${JSON.stringify(displaySelector)}); if (!el) return false; el.scrollIntoView({ block: 'center' }); return true; })()`,
+            'scroll fps display into view'
+          )
+        ).to.equal(true);
+        await sleep(150);
+        await captureScreenshot(session, screenshotPath);
+
+        await navigateToRoute('CATALOG', 'app-catalog_page')(session);
+        await waitForPage(session, 'app-catalog_page', 'app-timers_demo');
+        await navigateToRoute('TIMERS', 'app-timers_demo')(session);
+        await waitForPage(session, 'app-timers_demo', 'app-catalog_page');
+
+        const counts = await evaluate(
+          session,
+          `(() => ({ displays: document.querySelectorAll(${JSON.stringify(displaySelector)}).length, timers: document.querySelectorAll('app-timers_demo').length }))()`,
+          'fps display counts after re-entry'
+        );
+        expect(counts).to.deep.equal({ displays: 1, timers: 1 });
+        // No stale rate survives destroy/re-create.
+        expect(await readFps(session)).to.equal(0);
+
+        await clickStartAnimation(session);
+        await sleep(1300);
+        expect(await readFps(session)).to.be.greaterThan(0).and.at.most(32);
+        const countsAfterRestart = await evaluate(
+          session,
+          `(() => ({ displays: document.querySelectorAll(${JSON.stringify(displaySelector)}).length, timers: document.querySelectorAll('app-timers_demo').length }))()`,
+          'fps display counts after restart'
+        );
+        expect(countsAfterRestart).to.deep.equal({ displays: 1, timers: 1 });
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+    expect(fs.existsSync(screenshotPath)).to.equal(true);
+    expect(fs.statSync(screenshotPath).size).to.be.greaterThan(0);
+  });
+
   // --- Interactive DOM-click tests -----------------------------------------
   // QSI_ROUTE is used only for the initial page load (smokePage loads the
   // default catalog route); every navigation below is a real .click() on a

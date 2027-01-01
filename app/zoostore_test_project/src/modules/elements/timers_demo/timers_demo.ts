@@ -1,10 +1,13 @@
 import {OnCreate, OnDestroy, OnInit, RootBehavior} from "qusi/libs/env/types";
 import {GInterval, GTimeout, GAnimationFrame, Measure, getDefaultMeasureMeter} from "qusi/libs/TickGenerator";
+import type {IMeter} from "qusi/libs/TickGenerator/Types";
 import {LOCALIZATION_SERVICE} from "../../services/localizationService";
 import {timersTxt} from "../../env/Languages";
 
+export const TIMERS_DEMO_COMPUTE_TOTAL_MEASUREMENT = "TimersDemoService.computeTotal";
+
 class TimersDemoService {
-    @Measure("TimersDemoService.computeTotal")
+    @Measure(TIMERS_DEMO_COMPUTE_TOTAL_MEASUREMENT)
     computeTotal(items: number[]): number {
         let sum = 0;
         for (let i = 0; i < items.length; i++) {
@@ -45,13 +48,16 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
     private toastHideTimeout: GTimeout;
 
     // GAnimationFrame state
-    frameCount: number = 0;
+    fps: number = 0;
     animationRunning: boolean = false;
     private animFrame: GAnimationFrame;
+    private windowFrames: number = 0;
+    private fpsInterval: GInterval;
 
     // GMeter state
     meterCalls: number = 0;
     meterTime: string = "";
+    private meter: IMeter = getDefaultMeasureMeter();
 
     constructor(readonly root: RootBehavior) {
         this.name = root.tagName;
@@ -59,9 +65,11 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
         this.toastTimeout = new GTimeout();
         this.toastHideTimeout = new GTimeout();
         this.animFrame = new GAnimationFrame();
+        this.fpsInterval = new GInterval();
     }
 
     onCreate(): void {
+        this.meter.start();
         this.sessionInterval.setInterval(1000);
         this.sessionInterval.subscribeOnProcess(() => {
             this.sessionSeconds++;
@@ -84,7 +92,13 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
 
         this.animFrame.set30fps();
         this.animFrame.subscribeOnProcess(() => {
-            this.frameCount++;
+            this.windowFrames++;
+        });
+
+        this.fpsInterval.setInterval(1000);
+        this.fpsInterval.subscribeOnProcess(() => {
+            this.fps = this.windowFrames;
+            this.windowFrames = 0;
             this.root.detectChanges();
         });
 
@@ -123,6 +137,15 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
         this.toastTimeout.destroy();
         this.toastHideTimeout.destroy();
         this.animFrame.destroy();
+        this.fpsInterval.stop();
+        this.fpsInterval.destroy();
+        this.meter.stop();
+        this.intervalRunning = false;
+        this.animationRunning = false;
+        this.windowFrames = 0;
+        this.fps = 0;
+        this.meterCalls = 0;
+        this.meterTime = "";
     }
 
     startSession(): void {
@@ -146,8 +169,10 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
 
     startAnimation(): void {
         if (!this.animationRunning) {
-            this.frameCount = 0;
+            this.windowFrames = 0;
+            this.fps = 0;
             this.animFrame.start();
+            this.fpsInterval.start();
             this.animationRunning = true;
         }
     }
@@ -155,6 +180,9 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
     stopAnimation(): void {
         if (this.animationRunning) {
             this.animFrame.stop();
+            this.fpsInterval.stop();
+            this.windowFrames = 0;
+            this.fps = 0;
             this.animationRunning = false;
         }
     }
@@ -162,11 +190,13 @@ export class Timers_demo implements OnInit, OnCreate, OnDestroy {
     runMeteredMethod(): void {
         const items = [1, 2, 3, 4, 5];
         TIMERS_DEMO_SERVICE.computeTotal(items);
-        const meter = getDefaultMeasureMeter();
-        const metrics = meter.getMetrics("TimersDemoService.computeTotal");
-        if (metrics) {
+        const metrics = this.meter.getMetrics(TIMERS_DEMO_COMPUTE_TOTAL_MEASUREMENT);
+        if (metrics && metrics.countOfUses !== undefined) {
             this.meterCalls = metrics.countOfUses;
             this.meterTime = metrics.timePerCall.toFixed(2) + " ms";
+        } else {
+            this.meterCalls = 0;
+            this.meterTime = "";
         }
         this.root.detectChanges();
     }
