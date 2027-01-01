@@ -14,7 +14,7 @@ bound by their own rule — never spawn nested subagents (anti-recursion).
    the skill live in `docs/SUBAGENTS.md` (main flow only — subagents ignore it).
 
 1. **read** — only these files: `plan_v{N}.md`, `log.md`, `epic.md`, `active_tasks.md`,
-   `docs/SUBAGENTS.md` (main flow only, when needed), `/tmp/subagent_result.md`,
+   `docs/**` (all files under docs/, read directly without subagents; includes docs/SUBAGENTS.md and lazy-loaded skill documents), `/tmp/subagent_result.md`,
    `tmp/last_active_plan.md` (read ONLY on session recovery after an interruption, never routinely)
 2. **edit** — only these files: `log.md`, `active_tasks.md`, `epic.md`,
    `/tmp/subagent_task.md`, `tmp/last_active_plan.md` (write/update after the plan is verified and after each successful step; delete on verified completion - best effort) (and epic bookkeeping files)
