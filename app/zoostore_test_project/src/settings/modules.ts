@@ -13,6 +13,7 @@ import {Orders_page} from "../modules/elements/orders_page/orders_page";
 import {Settings_page} from "../modules/elements/settings_page/settings_page";
 import {Lang_switcher} from "../modules/elements/lang_switcher/lang_switcher";
 import {Timers_demo} from "../modules/elements/timers_demo/timers_demo";
+import {Add_confirmation} from "../modules/elements/add_confirmation/add_confirmation";
 import {getOption, REG_OPTIONS} from "qusi/libs/elements/registrator/registrator";
 import {AppRoot} from "../modules/elements/appRoot";
 import {Header} from "../modules/elements/header/header";
@@ -42,4 +43,5 @@ export const MODULES: REG_OPTIONS = [
     getOption(Settings_page, "app-settings_page", "APP_EXAMPLE_____MARKER_SETTINGS_PAGE"),
     getOption(Lang_switcher, "app-lang_switcher", "APP_EXAMPLE_____MARKER_LANG_SWITCHER"),
     getOption(Timers_demo, "app-timers_demo", "APP_EXAMPLE_____MARKER_TIMERS_DEMO"),
+    getOption(Add_confirmation, "app-add_confirmation", "APP_EXAMPLE_____MARKER_ADD_CONFIRMATION"),
 ];

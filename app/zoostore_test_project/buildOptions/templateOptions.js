@@ -21,4 +21,5 @@ exports.htmlTemplates = {
     "APP_EXAMPLE_____MARKER_SETTINGS_PAGE": "settings_page/settings_page.html",
     "APP_EXAMPLE_____MARKER_LANG_SWITCHER": "lang_switcher/lang_switcher.html",
     "APP_EXAMPLE_____MARKER_TIMERS_DEMO": "timers_demo/timers_demo.html",
+    "APP_EXAMPLE_____MARKER_ADD_CONFIRMATION": "add_confirmation/add_confirmation.html",
 };

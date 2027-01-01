@@ -27,7 +27,10 @@ class CartService {
     }
 
     add(productId: string): void {
+        const product = CATALOG_SERVICE.getById(productId);
+        if (!product || product.stock <= 0) return;
         const existing = this.items.find(item => item.productId === productId);
+        if (existing && existing.quantity >= product.stock) return;
         if (existing) {
             this.items = this.items.map(item => {
                 if (item.productId !== productId) return item;
@@ -40,9 +43,15 @@ class CartService {
     }
 
     changeQuantity(productId: string, delta: number): void {
+        const product = CATALOG_SERVICE.getById(productId);
+        if (!product) return;
+        const existing = this.items.find(item => item.productId === productId);
+        if (!existing) return;
+        const newQuantity = Math.min(existing.quantity + delta, product.stock);
+        if (newQuantity === existing.quantity) return;
         this.items = this.items.map(item => {
             if (item.productId !== productId) return item;
-            return {productId: item.productId, quantity: item.quantity + delta};
+            return {productId: item.productId, quantity: newQuantity};
         }).filter(item => item.quantity > 0);
         cartItems$.next([...this.items]);
     }

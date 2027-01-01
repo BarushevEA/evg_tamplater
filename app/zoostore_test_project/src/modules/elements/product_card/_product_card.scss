@@ -92,5 +92,15 @@ csm-csm-rating {
 .card_btn:hover {
     background: var(--primary-hover);
 }
+
+.card_btn.card_btn_in_cart {
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.card_btn.card_btn_in_cart:hover {
+    background: var(--surface-muted);
+}
 }
         

@@ -17,6 +17,7 @@
 @use "../elements/settings_page/settings_page";
 @use "../elements/lang_switcher/lang_switcher";
 @use "../elements/timers_demo/timers_demo";
+@use "../elements/add_confirmation/add_confirmation";
 @use "mixins";
 
 .app {
@@ -62,5 +63,6 @@
   @include settings_page.settings_page();
   @include lang_switcher.lang_switcher();
   @include timers_demo.timers_demo();
+  @include add_confirmation.add_confirmation();
 
 }

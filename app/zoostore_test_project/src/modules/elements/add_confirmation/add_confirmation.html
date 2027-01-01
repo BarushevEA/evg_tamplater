@@ -1,0 +1,21 @@
+<div class="add_confirmation" data-id="" qsi-if="isVisible">
+    <div class="add_confirmation_header">
+        <div class="add_confirmation_title">{{txtAddedToCart}}</div>
+        <button class="add_confirmation_close" qsi-click="close">×</button>
+    </div>
+    <img class="add_confirmation_img" qsi-src="productImage" qsi-if="productImage">
+    <div class="add_confirmation_body">
+        <div class="add_confirmation_name">{{productName}}</div>
+        <div class="add_confirmation_price">{{productPrice}}</div>
+        <div class="add_confirmation_controls">
+            <button class="add_confirmation_btn" qsi-click="decrease">−</button>
+            <span class="add_confirmation_qty">{{quantity}}</span>
+            <button class="add_confirmation_btn" qsi-click="increase">+</button>
+        </div>
+        <div class="add_confirmation_total">{{lineTotal}}</div>
+        <div class="add_confirmation_actions">
+            <button class="add_confirmation_action add_confirmation_action_continue" qsi-click="continueShopping">{{txtContinueShopping}}</button>
+            <button class="add_confirmation_action add_confirmation_action_checkout" qsi-click="checkout">{{txtCheckout}}</button>
+        </div>
+    </div>
+</div>

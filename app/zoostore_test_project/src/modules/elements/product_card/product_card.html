@@ -7,7 +7,8 @@
         <div class="card_footer">
             <div class="card_price">{{productPrice}}</div>
             <div class="card_stock" qsi-cls="isOutOfStock?card_stock_out:" qsi-if="stockLabel">{{stockLabel}}</div>
-            <div class="card_btn" qsi-click="addToCart">{{txtAddToCart}}</div>
+            <div class="card_btn" qsi-cls="isInCart?card_btn_in_cart:" qsi-click="addToCart"><span qsi-if="!isInCart">{{txtAddToCart}}</span><span qsi-if="isInCart">{{txtInCart}}</span></div>
         </div>
     </div>
 </div>
+<app-add_confirmation qsi-channel="addConfirmationChannel"></app-add_confirmation>

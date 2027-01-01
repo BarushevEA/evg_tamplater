@@ -37,6 +37,16 @@ export const catalogTxt: ICatalogTxt = {
         [LOCATION.UA]: "До кошика",
         [LOCATION.RU]: "В корзину"
     },
+    inCart: {
+        [LOCATION.EN]: "In Cart",
+        [LOCATION.UA]: "У кошику",
+        [LOCATION.RU]: "В корзине"
+    },
+    addedToCart: {
+        [LOCATION.EN]: "Added to Cart",
+        [LOCATION.UA]: "Додано до кошика",
+        [LOCATION.RU]: "Добавлено в корзину"
+    },
     inStock: {
         [LOCATION.EN]: "In Stock",
         [LOCATION.UA]: "В наявності",

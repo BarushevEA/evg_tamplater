@@ -34,7 +34,7 @@ nodeModule._resolveFilename = function (request: string, ...rest: any[]) {
   if (redirected) return redirected;
   return originalResolveFilename.apply(this, [request, ...rest]);
 };
-const { catalogTxt } = require('../app/zoostore_test_project/src/modules/env/Languages');
+const { catalogTxt, cartTxt } = require('../app/zoostore_test_project/src/modules/env/Languages');
 
 // Seed name/description are ILocalizedSeedText (EN/UA/RU). The initial
 // locale is navigator-derived when localStorage is empty (fresh CDP
@@ -436,6 +436,122 @@ describe('zoostore_test_project e2e (CDP)', () => {
       throw new Error(`Cart quantity button not found for product (data-id): "${productId}" — ${label} ("${text}")`);
     }
   };
+
+  // --- Stock-cap / add-feedback helpers (Task 9, Step 6) -------------------
+  // The confirmation is card-local (app-add_confirmation inside each
+  // app-product_card); qsi-if removes .add_confirmation when hidden, so a
+  // DOM query finds at most the one open confirmation.
+  const getCardButtonState = async (session: any, productId: string) => {
+    return evaluate(
+      session,
+      `(() => {
+        const card = document.querySelector('app-product_card .card[data-id=' + ${JSON.stringify(productId)} + ']');
+        const btn = card && card.querySelector('.card_btn');
+        if (!btn) return null;
+        return { text: btn.textContent.trim(), inCart: btn.classList.contains('card_btn_in_cart') };
+      })()`,
+      'card button state'
+    );
+  };
+
+  const waitForCardInCart = async (
+    session: any,
+    productId: string,
+    expectedText: string
+  ): Promise<void> => {
+    await waitFor(
+      session,
+      `card in-cart state (${productId})`,
+      `(() => {
+        const card = document.querySelector('app-product_card .card[data-id=' + ${JSON.stringify(productId)} + ']');
+        const btn = card && card.querySelector('.card_btn');
+        return !!btn && btn.classList.contains('card_btn_in_cart')
+          && btn.textContent.trim() === ${JSON.stringify(expectedText)};
+      })()`
+    );
+  };
+
+  const getConfirmationState = async (session: any) => {
+    const state = await evaluate(
+      session,
+      `(() => {
+        const block = document.querySelector('app-add_confirmation .add_confirmation');
+        if (!block) return null;
+        const txt = (sel) => {
+          const el = block.querySelector(sel);
+          return el ? el.textContent.trim() : '';
+        };
+        const img = block.querySelector('.add_confirmation_img');
+        return {
+          id: block.getAttribute('data-id'),
+          title: txt('.add_confirmation_title'),
+          name: txt('.add_confirmation_name'),
+          price: txt('.add_confirmation_price'),
+          qty: txt('.add_confirmation_qty'),
+          total: txt('.add_confirmation_total'),
+          imgSrc: img ? img.src : '',
+          continueText: txt('.add_confirmation_action_continue'),
+          checkoutText: txt('.add_confirmation_action_checkout'),
+        };
+      })()`,
+      'add confirmation state'
+    );
+    if (!state) throw new Error('Add confirmation unavailable: .add_confirmation not found');
+    return state as {
+      id: string | null;
+      title: string;
+      name: string;
+      price: string;
+      qty: string;
+      total: string;
+      imgSrc: string;
+      continueText: string;
+      checkoutText: string;
+    };
+  };
+
+  const waitForConfirmation = async (
+    session: any,
+    product: typeof PRODUCTS[number],
+    expectedQty: number
+  ): Promise<void> => {
+    await waitFor(
+      session,
+      `add confirmation (${product.id}, qty ${expectedQty})`,
+      `(() => {
+        const block = document.querySelector('app-add_confirmation .add_confirmation');
+        if (!block || block.getAttribute('data-id') !== ${JSON.stringify(product.id)}) return false;
+        const txt = (sel) => {
+          const el = block.querySelector(sel);
+          return el ? el.textContent.trim() : '';
+        };
+        const img = block.querySelector('.add_confirmation_img');
+        return !!img && !!img.src
+          && txt('.add_confirmation_title') === ${JSON.stringify(pickCatalogTxt(catalogTxt.addedToCart, 'EN'))}
+          && txt('.add_confirmation_name') === ${JSON.stringify(pick(product.name, 'EN'))}
+          && txt('.add_confirmation_price') === ${JSON.stringify(`${product.price}₽`)}
+          && txt('.add_confirmation_qty') === ${JSON.stringify(String(expectedQty))}
+          && txt('.add_confirmation_total') === ${JSON.stringify(`${product.price * expectedQty}₽`)}
+          && txt('.add_confirmation_action_continue') === ${JSON.stringify(pickCatalogTxt(cartTxt.continueShopping, 'EN'))}
+          && txt('.add_confirmation_action_checkout') === ${JSON.stringify(pickCatalogTxt(cartTxt.checkout, 'EN'))};
+      })()`
+    );
+  };
+
+  const closeConfirmationViaContinue = async (session: any): Promise<void> => {
+    await clickByText(
+      session,
+      'app-add_confirmation .add_confirmation_action_continue',
+      pickCatalogTxt(cartTxt.continueShopping, 'EN'),
+      'add confirmation continue shopping'
+    );
+    await waitFor(
+      session,
+      'add confirmation closed (continue shopping)',
+      `(() => !document.querySelector('app-add_confirmation .add_confirmation'))()`
+    );
+  };
+
 
   // Matches a card-name set order-insensitively (DOM order should follow
   // PRODUCTS, but the assertion is about which cards are shown).
@@ -2005,6 +2121,163 @@ describe('zoostore_test_project e2e (CDP)', () => {
         await waitForPage(session, 'app-profile_page');
         await assertAccountTab(session, 'Profile', 're-entry default Profile');
         await assertHeaderActive(session, 'ACCOUNT', 're-entry ACCOUNT');
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  // --- Stock cap + add feedback (Task 9, Step 6) ---------------------------
+  // Products are derived from the imported PRODUCTS seed (lowest stock /
+  // first in-stock product) — never hardcoded ids or stock values. EN texts
+  // are resolved through catalogTxt/cartTxt + pick(), as elsewhere.
+  const lowestStockProduct = (): typeof PRODUCTS[number] => {
+    const product = [...PRODUCTS].sort((a, b) => a.stock - b.stock)[0];
+    if (!product || !(product.stock > 0)) {
+      throw new Error('mockData has no in-stock product to test the stock cap');
+    }
+    return product;
+  };
+
+  it('add-to-cart is capped at stock: badge stops at lowest stock and an extra click is a no-op', async () => {
+    const product = lowestStockProduct();
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_cart_stock_cap.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
+        expect(await getBadgeText(session)).to.equal('');
+        for (let qty = 1; qty <= product.stock; qty++) {
+          await clickAddToCartFor(session, product.id);
+          await waitForBadge(session, String(qty));
+          await waitForConfirmation(session, product, qty);
+          await closeConfirmationViaContinue(session);
+        }
+        await waitForCardInCart(session, product.id, pickCatalogTxt(catalogTxt.inCart, 'EN'));
+        expect(await getBadgeText(session)).to.equal(String(product.stock));
+        await clickAddToCartFor(session, product.id);
+        await sleep(100);
+        expect(await getBadgeText(session)).to.equal(String(product.stock));
+        expect(
+          await evaluate(
+            session,
+            `(() => !document.querySelector('app-add_confirmation .add_confirmation'))()`,
+            'no confirmation after capped add'
+          )
+        ).to.equal(true);
+        expect(await getCardButtonState(session, product.id)).to.deep.equal({
+          text: pickCatalogTxt(catalogTxt.inCart, 'EN'),
+          inCart: true,
+        });
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+  it('cart stepper + is capped at stock: quantity and totals stay at stock', async () => {
+    const product = lowestStockProduct();
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_cart_stepper_cap.png'),
+      renderedSelector: 'app-cart_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
+        await clickAddToCartFor(session, product.id);
+        await waitForBadge(session, '1');
+        await waitForConfirmation(session, product, 1);
+        await closeConfirmationViaContinue(session);
+        await clickBadge(session);
+        await waitForPage(session, 'app-cart_page', 'app-catalog_page');
+        await waitFor(
+          session,
+          'cart item populated before stepper cap',
+          `(() => {
+            const item = document.querySelector('app-cart_item');
+            return !!item && !!item.querySelector('.cart-card_qty')
+              && item.querySelector('.cart-card_qty').textContent.trim() === '1';
+          })()`
+        );
+        for (let qty = 2; qty <= product.stock; qty++) {
+          await clickCartQty(session, product.id, '+', `increase quantity to ${qty}`);
+          await waitForBadge(session, String(qty));
+        }
+        let state = await getCartState(session);
+        expect(state.items.length).to.equal(1);
+        expect(state.items[0].qty).to.equal(String(product.stock));
+        expect(state.items[0].lineTotal).to.equal(`${product.price * product.stock}₽`);
+        expect(state.footerTotal).to.equal(`${product.price * product.stock}₽`);
+        await clickCartQty(session, product.id, '+', 'increase past stock (1)');
+        await clickCartQty(session, product.id, '+', 'increase past stock (2)');
+        await sleep(100);
+        expect(await getBadgeText(session)).to.equal(String(product.stock));
+        state = await getCartState(session);
+        expect(state.items.length).to.equal(1);
+        expect(state.items[0].qty).to.equal(String(product.stock));
+        expect(state.items[0].lineTotal).to.equal(`${product.price * product.stock}₽`);
+        expect(state.footerTotal).to.equal(`${product.price * product.stock}₽`);
+      },
+    });
+    expect(rendered).to.equal(true);
+    expect(consoleErrors).to.deep.equal([]);
+  });
+
+
+
+  it('add shows badge, greyed in-cart card and confirmation; continue closes and checkout goes to cart', async () => {
+    const product = PRODUCTS.find((candidate) => candidate.stock > 0 && !!candidate.image);
+    if (!product) throw new Error('mockData has no in-stock product with an image');
+    const { rendered, consoleErrors } = await smokePage({
+      url,
+      screenshotPath: path.join(screenshotDir, 'zoostore_click_add_confirmation.png'),
+      renderedSelector: 'app-catalog_page',
+      navigateTo: async (session) => {
+        await waitForPage(session, 'app-catalog_page');
+        await ensureEnglish(session);
+        expect(await getBadgeText(session)).to.equal('');
+        await clickAddToCartFor(session, product.id);
+        await waitForBadge(session, '1');
+        await waitForConfirmation(session, product, 1);
+        await waitForCardInCart(session, product.id, pickCatalogTxt(catalogTxt.inCart, 'EN'));
+        const confirmation = await getConfirmationState(session);
+        expect(confirmation.id).to.equal(product.id);
+        expect(confirmation.title).to.equal(pickCatalogTxt(catalogTxt.addedToCart, 'EN'));
+        expect(confirmation.name).to.equal(pick(product.name, 'EN'));
+        expect(confirmation.price).to.equal(`${product.price}₽`);
+        expect(confirmation.qty).to.equal('1');
+        expect(confirmation.total).to.equal(`${product.price}₽`);
+        expect(confirmation.imgSrc).to.be.a('string').and.not.to.equal('');
+        expect(confirmation.continueText).to.equal(pickCatalogTxt(cartTxt.continueShopping, 'EN'));
+        expect(confirmation.checkoutText).to.equal(pickCatalogTxt(cartTxt.checkout, 'EN'));
+        await closeConfirmationViaContinue(session);
+        await waitForPage(session, 'app-catalog_page');
+        expect(await getBadgeText(session)).to.equal('1');
+        await clickAddToCartFor(session, product.id);
+        await waitForBadge(session, '2');
+        await waitForConfirmation(session, product, 2);
+        await clickByText(
+          session,
+          'app-add_confirmation .add_confirmation_action_checkout',
+          pickCatalogTxt(cartTxt.checkout, 'EN'),
+          'add confirmation checkout'
+        );
+        await waitForPage(session, 'app-cart_page', 'app-catalog_page');
+        const state = await getCartState(session);
+        expect(state.items.length).to.equal(1);
+        expect(state.items[0].id).to.equal(product.id);
+        expect(state.items[0].qty).to.equal('2');
+        expect(state.items[0].lineTotal).to.equal(`${product.price * 2}₽`);
+        expect(state.footerTotal).to.equal(`${product.price * 2}₽`);
+        // Return and add once more so smokePage's final screenshot shows
+        // the confirmation open.
+        await clickByText(session, '.app_nav_item', 'Catalog', 'header Catalog (return after confirmation checkout)');
+        await waitForPage(session, 'app-catalog_page', 'app-cart_page');
+        await clickAddToCartFor(session, product.id);
+        await waitForBadge(session, '3');
+        await waitForConfirmation(session, product, 3);
       },
     });
     expect(rendered).to.equal(true);
